@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   COMMON_MODEL_DIRS,
+  EXPECTED_MODELS,
   MODEL_CATALOG,
   loadConfig,
   scanForModels,
@@ -11,6 +12,7 @@ export async function GET() {
 
   return NextResponse.json({
     models: MODEL_CATALOG,
+    expectedModels: EXPECTED_MODELS,
     detected: scanForModels([config.modelsDir, ...COMMON_MODEL_DIRS]),
     configured: {
       translateModelPath: config.translateModelPath,

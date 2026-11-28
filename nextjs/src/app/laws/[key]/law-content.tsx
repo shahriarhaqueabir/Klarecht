@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import NormViewer from "../../../components/norm-viewer";
+import { NormTranslation } from "../../../components/norm-translation";
 import { ArrowLeft, BookmarkPlus, BookmarkCheck, Scale } from "lucide-react";
 import Link from "next/link";
 import {
@@ -117,6 +118,11 @@ export function LawContent({ law }: { law: LawDetailResult }) {
           <h1 className="text-5xl md:text-6xl font-serif font-bold text-white mb-8 leading-[1.1] tracking-tight">
             {String(law.title)}
           </h1>
+          <NormTranslation
+            text={String(law.title)}
+            sourceLang="de"
+            label="Translate title"
+          />
           {altTitle && (
             <p className="text-2xl text-zinc-500 font-serif italic mb-10 opacity-60">
               {altTitle}

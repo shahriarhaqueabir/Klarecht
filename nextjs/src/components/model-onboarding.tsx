@@ -3,34 +3,33 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Download,
   FolderOpen,
   Check,
   X,
   HardDrive,
-  Cpu,
   Loader2,
   AlertCircle,
 } from "lucide-react";
 
+interface ExpectedModel {
+  id: string;
+  role: "translate" | "embed";
+  name: string;
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+  sourceUrl: string;
+  license: string;
+}
+
 interface DetectedModel {
   name: string;
   path: string;
+  sizeBytes: number;
   sizeGB: number;
-  family: string;
   quantization: string;
+  family: string;
   isEmbedding: boolean;
-}
-
-interface CatalogModel {
-  id: string;
-  name: string;
-  description: string;
-  sizeGB: number;
-  family: string;
-  quantization: string;
-  recommended: boolean;
-  minVRAM: number;
 }
 
 interface ModelOnboardingProps {
@@ -38,166 +37,95 @@ interface ModelOnboardingProps {
   onSkip: () => void;
 }
 
+const PLACEMENT_TEXT = "Place the file in your models directory, then select it below.";
+
 export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
-  const [step, setStep] = useState<"detect" | "choose" | "download" | "done">(
-    "detect",
-  );
+  const [step, setStep] = useState<"detect" | "choose" | "done">("detect");
   const [detected, setDetected] = useState<DetectedModel[]>([]);
-  const [catalog, setCatalog] = useState<CatalogModel[]>([]);
-  const [selectedModel, setSelectedModel] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [expected, setExpected] = useState<ExpectedModel[]>([]);
+  const [configured, setConfigured] = useState<Record<string, string | null>>({});
   const [error, setError] = useState<string | null>(null);
   const [customDir, setCustomDir] = useState("");
   const [showDirInput, setShowDirInput] = useState(false);
 
-  // Fetch available models on mount
+  async function refresh() {
+    const response = await fetch("/api/models/available");
+    if (!response.ok) throw new Error("Could not scan models");
+    const data = await response.json();
+    setDetected(data.detected || []);
+    setExpected(data.expectedModels || []);
+    setConfigured({
+      translateModelPath: data.configured?.translateModelPath ?? null,
+      embedModelPath: data.configured?.embedModelPath ?? null,
+    });
+    setStep("choose");
+  }
+
   useEffect(() => {
-    fetch("/api/models/available")
-      .then((r) => r.json())
-      .then((data) => {
-        setDetected(data.detected || []);
-        setCatalog(data.catalog || []);
-        if (data.hasChatModel) {
-          setStep("done");
-        } else {
-          setStep("choose");
-        }
-      })
-      .catch(() => {
-        setStep("choose");
-      });
+    refresh().catch(() => setStep("choose"));
   }, []);
 
-  const chatModels = detected.filter((m) => !m.isEmbedding);
-  const embedModels = detected.filter((m) => m.isEmbedding);
-
-  const handleSelectDetected = async (model: DetectedModel) => {
+  const handleSelect = async (model: ExpectedModel) => {
+    const match = detected.find(
+      (entry) => entry.name.toLowerCase() === model.filename.toLowerCase(),
+    );
+    if (!match) {
+      setError(`File not found: ${model.filename}. ${PLACEMENT_TEXT}`);
+      return;
+    }
+    const field = model.role === "translate" ? "translateModelPath" : "embedModelPath";
     try {
-      const res = await fetch("/api/models/select", {
+      setError(null);
+      const response = await fetch("/api/models/select", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatModelPath: model.path }),
+        body: JSON.stringify({ [field]: match.path }),
       });
-      if (res.ok) {
-        // Also select embed model if available
-        const embed = embedModels[0];
-        if (embed) {
-          await fetch("/api/models/select", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ embedModelPath: embed.path }),
-          });
-        }
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data.error || "Could not select model");
+        return;
+      }
+      setConfigured((current) => ({ ...current, [field]: match.path }));
+      if (model.role === "translate" || configured.embedModelPath || match.isEmbedding) {
         setStep("done");
         setTimeout(onComplete, 1500);
-      } else {
-        const data = await res.json();
-        setError(data.error || "Failed to select model");
       }
-    } catch (e: any) {
-      setError(e?.message || "Network error");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Network error");
     }
   };
 
   const handleSetCustomDir = async () => {
     if (!customDir.trim()) return;
     try {
-      const res = await fetch("/api/models/available?dir=" + encodeURIComponent(customDir));
-      // Just save the dir — detection happens server-side
-      await fetch("/api/models/select", {
+      const save = await fetch("/api/models/select", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ modelsDir: customDir }),
       });
-      // Re-fetch
-      const r = await fetch("/api/models/available");
-      const data = await r.json();
-      setDetected(data.detected || []);
-      if (data.hasChatModel) {
-        setStep("done");
-        setTimeout(onComplete, 1500);
-      }
-    } catch (e: any) {
-      setError(e?.message || "Failed to scan directory");
-    }
-  };
-
-  const handleDownload = async (modelId: string) => {
-    setSelectedModel(modelId);
-    setDownloading(true);
-    setError(null);
-    setDownloadProgress(0);
-
-    try {
-      const res = await fetch("/api/models/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ modelId }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || "Download failed");
-        setDownloading(false);
+      if (!save.ok) {
+        const data = await save.json().catch(() => ({}));
+        setError(data.error || "Could not save models directory");
         return;
       }
-
-      const contentType = res.headers.get("content-type") || "";
-      if (contentType.includes("text/event-stream")) {
-        const reader = res.body?.getReader();
-        if (!reader) throw new Error("No response body");
-        const decoder = new TextDecoder();
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          for (const line of text.split("\n")) {
-            const trimmed = line.trim();
-            if (!trimmed || !trimmed.startsWith("data: ")) continue;
-            try {
-              const parsed = JSON.parse(trimmed.slice(6));
-              if (parsed.progress !== undefined) {
-                setDownloadProgress(parsed.progress);
-              }
-              if (parsed.done) {
-                setDownloadProgress(100);
-                setStep("done");
-                setTimeout(onComplete, 1500);
-              }
-              if (parsed.error) {
-                setError(parsed.error);
-                setDownloading(false);
-              }
-            } catch {
-              // Skip malformed lines
-            }
-          }
-        }
-      } else {
-        const data = await res.json();
-        setDownloadProgress(100);
-        setStep("done");
-        setTimeout(onComplete, 1500);
-      }
-    } catch (e: any) {
-      setError(e?.message || "Network error");
-      setDownloading(false);
+      setError(null);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Network error");
     }
   };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div className="relative w-full max-w-2xl mx-4 bg-zinc-950 border border-white/10 shadow-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
         <div className="flex items-center justify-between px-8 pt-8 pb-4 border-b border-white/5">
           <div>
             <h2 className="text-xl font-serif font-bold text-white">
-              AI Model Setup
+              Local AI Model Setup
             </h2>
             <p className="text-xs text-zinc-500 mt-1">
-              Choose how to provide an AI model for chat, translation, and guidance
+              Translation and semantic search run locally. No files are downloaded automatically.
             </p>
           </div>
           <button
@@ -211,7 +139,6 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
 
         <div className="px-8 py-6">
           <AnimatePresence mode="wait">
-            {/* Step: Detecting */}
             {step === "detect" && (
               <motion.div
                 key="detect"
@@ -225,7 +152,6 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
               </motion.div>
             )}
 
-            {/* Step: Choose */}
             {step === "choose" && (
               <motion.div
                 key="choose"
@@ -234,45 +160,42 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
                 exit={{ opacity: 0, y: -20 }}
                 className="space-y-6"
               >
-                {/* Detected models */}
-                {chatModels.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-bold text-zinc-300 mb-3 flex items-center gap-2">
-                      <HardDrive className="w-4 h-4 text-green-500" />
-                      Models Found on Your System
-                    </h3>
-                    <div className="space-y-2">
-                      {chatModels.map((m) => (
-                        <button
-                          key={m.path}
-                          onClick={() => handleSelectDetected(m)}
-                          className="w-full flex items-center justify-between px-4 py-3 border border-white/10 bg-white/[0.02] hover:border-accent-gold/30 hover:bg-accent-gold/5 transition-all text-left"
-                        >
+                <p className="text-sm text-zinc-300">{PLACEMENT_TEXT}</p>
+
+                <div className="space-y-3">
+                  {expected.map((model) => {
+                    const field = model.role === "translate" ? "translateModelPath" : "embedModelPath";
+                    const selected = !!configured[field];
+                    return (
+                      <div
+                        key={model.id}
+                        className="px-4 py-3 border border-white/10 bg-white/[0.02] text-left"
+                      >
+                        <div className="flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-sm font-bold text-white">
-                              {m.name}
-                            </p>
-                            <p className="text-xs text-zinc-500">
-                              {m.family} · {m.quantization} · {m.sizeGB} GB
-                            </p>
+                            <p className="text-sm font-bold text-white">{model.name}</p>
+                            <p className="text-xs text-zinc-500 break-all">{model.filename}</p>
                           </div>
-                          <Check className="w-4 h-4 text-zinc-600" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                          <button
+                            type="button"
+                            onClick={() => handleSelect(model)}
+                            disabled={selected}
+                            className="shrink-0 px-3 py-1.5 bg-accent-gold text-black text-xs font-bold uppercase tracking-wider hover:bg-accent-gold-bright transition-all disabled:opacity-50"
+                          >
+                            {selected ? "Selected" : "Select"}
+                          </button>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-2">
+                          {model.sizeBytes.toLocaleString("de-DE")} bytes
+                        </p>
+                        <p className="text-xs text-zinc-600 break-all mt-1">
+                          SHA-256: {model.sha256}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                {/* Embedding models */}
-                {embedModels.length > 0 && (
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-500 mb-2">
-                      Embedding models found: {embedModels.map((m) => m.name).join(", ")}
-                    </h3>
-                  </div>
-                )}
-
-                {/* Custom directory */}
                 <div>
                   <button
                     onClick={() => setShowDirInput(!showDirInput)}
@@ -287,7 +210,7 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
                         type="text"
                         value={customDir}
                         onChange={(e) => setCustomDir(e.target.value)}
-                        placeholder="C:\path\to\models"
+                        placeholder="Path to your models directory"
                         className="flex-1 px-3 py-2 bg-black/40 border border-white/10 text-white text-sm placeholder:text-zinc-700 focus:outline-none focus:border-accent-gold/40"
                       />
                       <button
@@ -300,62 +223,12 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
                   )}
                 </div>
 
-                {/* Download options */}
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-300 mb-3 flex items-center gap-2">
-                    <Download className="w-4 h-4 text-accent-gold" />
-                    Download a Model
-                  </h3>
-                  <div className="space-y-2">
-                    {catalog.map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => handleDownload(m.id)}
-                          disabled={downloading}
-                          className={`w-full flex items-center justify-between px-4 py-3 border transition-all text-left ${
-                            m.recommended
-                              ? "border-accent-gold/30 bg-accent-gold/5"
-                              : "border-white/10 bg-white/[0.02]"
-                          } hover:border-accent-gold/50 disabled:opacity-50`}
-                        >
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-bold text-white">
-                                {m.name}
-                              </p>
-                              {m.recommended && (
-                                <span className="text-[10px] font-black uppercase tracking-wider text-accent-gold bg-accent-gold/10 px-2 py-0.5">
-                                  Recommended
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-zinc-500 mt-0.5">
-                              {m.description}
-                            </p>
-                            <p className="text-xs text-zinc-600 mt-1">
-                              {m.sizeGB} GB · {m.quantization} · Min {m.minVRAM}GB
-                              VRAM
-                            </p>
-                          </div>
-                          {downloading && selectedModel === m.id ? (
-                            <div className="flex items-center gap-2">
-                              <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-accent-gold transition-all duration-300"
-                                  style={{ width: `${downloadProgress}%` }}
-                                />
-                              </div>
-                              <span className="text-[10px] text-zinc-400">
-                                {downloadProgress}%
-                              </span>
-                            </div>
-                          ) : (
-                            <Download className="w-4 h-4 text-zinc-600" />
-                          )}
-                        </button>
-                      ))}
-                  </div>
-                </div>
+                {detected.length > 0 && (
+                  <p className="text-xs text-zinc-500 flex items-center gap-2">
+                    <HardDrive className="w-4 h-4 text-green-500" />
+                    Detected GGUF files: {detected.map((m) => m.name).join(", ")}
+                  </p>
+                )}
 
                 {error && (
                   <div className="flex items-center gap-2 text-red-400 text-sm">
@@ -366,7 +239,6 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
               </motion.div>
             )}
 
-            {/* Step: Done */}
             {step === "done" && (
               <motion.div
                 key="done"
@@ -381,7 +253,7 @@ export function ModelOnboarding({ onComplete, onSkip }: ModelOnboardingProps) {
                   Model Ready
                 </h3>
                 <p className="text-sm text-zinc-400">
-                  AI features are now available. Enjoy!
+                  Translation is available on demand in law detail views.
                 </p>
               </motion.div>
             )}
