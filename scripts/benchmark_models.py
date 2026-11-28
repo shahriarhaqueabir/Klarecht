@@ -1,201 +1,179 @@
 #!/usr/bin/env python3
-"""Benchmark local LLM models on German legal tasks.
+"""Benchmark on-demand local translation for the Klarecht MVP.
 
-Tests each available model on:
-1. Legal Q&A (German)
-2. Translation (German → English)
-3. Structured guidance (situation → outcome paths)
-4. Response time
+The benchmark reads 30 deterministic norms from data/german-law.db, asks
+/api/translate for an uncached and a cached translation of each norm, and
+prints p50/p95 latency plus a non-judgmental legal-term spot-check table.
+
+Environment:
+    KLARECHT_BENCH_MODEL       Path to the placed Hy-MT3 GGUF. Required.
+    KLARECHT_BENCH_BASE_URL    API base URL. Defaults to http://localhost:3000.
 
 Usage:
-    python scripts/benchmark_models.py --models-dir E:/Projects/ai/models
-    python scripts/benchmark_models.py --models-dir E:/Projects/ai/models --quick
+    python scripts/benchmark_models.py
 """
 
-import argparse
 import json
+import math
+import os
+import sqlite3
 import time
 import urllib.request
 from pathlib import Path
+from typing import Iterable, Sequence
 
-API_BASE = "http://localhost:3000"
-
-# Test cases
-LEGAL_QA = [
-    {
-        "question": "Was sind die Rechte eines Mieters bei einer Mieterhöhung?",
-        "expected_keywords": [
-            "Mieterhöhung",
-            "Zustimmung",
-            "Kappungsgrenze",
-            "Vergleichsmiete",
-        ],
-    },
-    {
-        "question": "Welche Fristen gelten bei einer Kündigung des Arbeitsverhältnisses?",
-        "expected_keywords": ["Kündigungsfrist", "Arbeitsverhältnis", "§ 622", "BGB"],
-    },
-]
-
-TRANSLATION_TESTS = [
-    {
-        "text": "Der Vermieter kann die Miete erhöhen, wenn die ortsübliche Vergleichsmiete dies rechtfertigt.",
-        "target": "en",
-    },
-    {
-        "text": "Der Arbeitnehmer hat Anspruch auf bezahlten Urlaub.",
-        "target": "en",
-    },
-]
-
-GUIDANCE_TESTS = [
-    {
-        "situation": "Mein Vermieter will die Miete um 20% erhöhen. Ich bin seit 3 Jahren in der Wohnung.",
-        "language": "de",
-    },
-]
+DEFAULT_BASE_URL = "http://localhost:3000"
+SAMPLE_SIZE = 30
+SOURCE_LANG = "de"
+TARGET_LANG = "en"
+LEGAL_TERMS = ("§", "Absatz", "BGB", "GG", "Art.")
+SKIP_MESSAGE = "benchmark skipped: translation model not available"
 
 
-def api_call(endpoint: str, method: str = "GET", data: dict = None) -> dict:
-    url = f"{API_BASE}{endpoint}"
-    if data:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(data).encode(),
-            headers={"Content-Type": "application/json"},
-            method=method,
+def percentile(values: Sequence[float], pct: float) -> float:
+    """Return the nearest-rank percentile for a non-empty sequence."""
+    if not values:
+        return 0
+    ordered = sorted(values)
+    rank = math.ceil((pct / 100) * len(ordered))
+    rank = max(1, min(len(ordered), rank))
+    return ordered[rank - 1]
+
+
+def spot_check_terms(pairs: Iterable[tuple[str, str]]) -> dict:
+    """Record literal legal-term presence without asserting translation accuracy."""
+    terms = []
+    for source, target in pairs:
+        terms.append(
+            {
+                "source": source,
+                "target": target,
+                "markers": {
+                    term: {
+                        "source": term in source,
+                        "target": term in target,
+                    }
+                    for term in LEGAL_TERMS
+                },
+            }
         )
-    else:
-        req = urllib.request.Request(url, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            return json.loads(resp.read())
-    except Exception as e:
-        return {"error": str(e)}
+    return {"checked": len(terms), "terms": terms}
 
 
-def benchmark_chat(model_name: str, question: str) -> dict:
-    """Benchmark a chat response."""
-    start = time.time()
-    result = api_call(
-        "/api/chat",
-        "POST",
-        {
-            "messages": [{"role": "user", "content": question}],
-            "mode": "local",
-            "stream": False,
-        },
+def configured_model_path() -> Path | None:
+    raw = os.environ.get("KLARECHT_BENCH_MODEL", "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser()
+    return candidate if candidate.is_file() else None
+
+
+def api_base_url() -> str:
+    return os.environ.get("KLARECHT_BENCH_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+
+
+def post_json(endpoint: str, payload: dict) -> dict:
+    request = urllib.request.Request(
+        f"{api_base_url()}{endpoint}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
-    elapsed = time.time() - start
-    response = result.get("response", result.get("error", ""))
-    return {
-        "model": model_name,
-        "question": question[:50],
-        "response_length": len(response),
-        "time_seconds": round(elapsed, 2),
-        "response_preview": response[:200],
-    }
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return json.loads(response.read().decode("utf-8"))
 
 
-def benchmark_translation(model_name: str, text: str, target: str) -> dict:
-    """Benchmark a translation."""
-    start = time.time()
-    result = api_call(
+def load_samples(db_path: Path, limit: int = SAMPLE_SIZE) -> list[dict]:
+    if not db_path.is_file():
+        raise FileNotFoundError(f"database not found: {db_path.name}")
+    with sqlite3.connect(db_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT id, law_key, norm_id, content
+            FROM norms
+            WHERE content IS NOT NULL AND TRIM(content) <> ''
+            ORDER BY id
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    return [
+        {
+            "id": row[0],
+            "law_key": row[1],
+            "norm_id": row[2],
+            "text": row[3],
+        }
+        for row in rows
+    ]
+
+
+def translate_once(text: str, use_cache: bool) -> tuple[float, dict]:
+    started = time.perf_counter()
+    result = post_json(
         "/api/translate",
-        "POST",
         {
             "text": text,
-            "targetLang": target,
+            "sourceLang": SOURCE_LANG,
+            "targetLang": TARGET_LANG,
+            "useCache": use_cache,
         },
     )
-    elapsed = time.time() - start
-    translation = result.get("translation", result.get("error", ""))
-    return {
-        "model": model_name,
-        "source": text[:50],
-        "translation": translation[:200],
-        "time_seconds": round(elapsed, 2),
-        "cached": result.get("cached", False),
-        "source_type": result.get("source", "unknown"),
-    }
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+    if result.get("error"):
+        raise RuntimeError(str(result["error"]))
+    if result.get("source") == "unavailable":
+        raise RuntimeError("translation unavailable on the running server")
+    return elapsed_ms, result
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Benchmark LLM models")
-    parser.add_argument(
-        "--models-dir", required=True, help="Directory with .gguf models"
-    )
-    parser.add_argument("--quick", action="store_true", help="Run fewer tests")
-    parser.add_argument(
-        "--output", default="benchmark_results.json", help="Output file"
-    )
-    args = parser.parse_args()
-
-    models_dir = Path(args.models_dir)
-    if not models_dir.exists():
-        print(f"Models directory not found: {models_dir}")
-        return
-
-    # Find available models
-    gguf_files = list(models_dir.glob("*.gguf"))
-    print(f"Found {len(gguf_files)} models:")
-    for f in gguf_files:
-        print(f"  {f.name} ({f.stat().st_size / 1e9:.2f} GB)")
-
-    # Check API health
-    health = api_call("/api/capabilities")
-    print(f"\nCapabilities: {health.get('overall', 'unknown')}")
-    print(f"Chat available: {health.get('chat', {}).get('available', False)}")
-
-    results = {
-        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "models_found": [f.name for f in gguf_files],
-        "chat_benchmarks": [],
-        "translation_benchmarks": [],
-    }
-
-    qa_tests = LEGAL_QA if not args.quick else LEGAL_QA[:1]
-    trans_tests = TRANSLATION_TESTS if not args.quick else TRANSLATION_TESTS[:1]
-
-    print("\n" + "=" * 60)
-    print("CHAT BENCHMARKS")
-    print("=" * 60)
-    for test in qa_tests:
-        print(f"\nQ: {test['question']}")
-        r = benchmark_chat("current", test["question"])
-        print(f"  Time: {r['time_seconds']}s | Length: {r['response_length']} chars")
-        print(f"  Preview: {r['response_preview'][:100]}...")
-        results["chat_benchmarks"].append(r)
-
-    print("\n" + "=" * 60)
-    print("TRANSLATION BENCHMARKS")
-    print("=" * 60)
-    for test in trans_tests:
-        print(f"\nSource: {test['text']}")
-        r = benchmark_translation("current", test["text"], test["target"])
-        print(f"  Time: {r['time_seconds']}s")
-        print(f"  Translation: {r['translation'][:100]}")
-        results["translation_benchmarks"].append(r)
-
-    # Save results
-    with open(args.output, "w") as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
-    print(f"\nResults saved to {args.output}")
-
-    print("\n" + "=" * 60)
-    print("SUMMARY")
-    print("=" * 60)
-    if results["chat_benchmarks"]:
-        avg_time = sum(r["time_seconds"] for r in results["chat_benchmarks"]) / len(
-            results["chat_benchmarks"]
+def print_spot_checks(report: dict) -> None:
+    print("\nLegal-term spot checks (literal presence only; not an accuracy verdict):")
+    for item in report["terms"]:
+        source_preview = item["source"].replace("\n", " ")[:64]
+        target_preview = item["target"].replace("\n", " ")[:64]
+        markers = ", ".join(
+            f"{term}={int(data['source'])}/{int(data['target'])}"
+            for term, data in item["markers"].items()
         )
-        print(f"Average chat response time: {avg_time:.2f}s")
-    if results["translation_benchmarks"]:
-        avg_time = sum(
-            r["time_seconds"] for r in results["translation_benchmarks"]
-        ) / len(results["translation_benchmarks"])
-        print(f"Average translation time: {avg_time:.2f}s")
+        print(f"  {source_preview!r} -> {target_preview!r} [{markers}]")
+
+
+def main() -> int:
+    model_path = configured_model_path()
+    if model_path is None:
+        print(SKIP_MESSAGE)
+        return 0
+
+    db_path = Path(__file__).resolve().parent.parent / "data" / "german-law.db"
+    samples = load_samples(db_path)
+    if not samples:
+        print("benchmark skipped: no non-empty norms found")
+        return 0
+
+    uncached: list[float] = []
+    cached: list[float] = []
+    checked_pairs: list[tuple[str, str]] = []
+
+    for sample in samples:
+        uncached_ms, uncached_result = translate_once(sample["text"], False)
+        cached_ms, cached_result = translate_once(sample["text"], True)
+        uncached.append(uncached_ms)
+        cached.append(cached_ms)
+        checked_pairs.append(
+            (sample["text"], str(cached_result.get("translation", "")))
+        )
+
+    report = spot_check_terms(checked_pairs)
+    print(f"Model: {model_path.name}")
+    print(f"Sample: {len(samples)} deterministic norms")
+    print(f"uncached_p50_ms: {percentile(uncached, 50)}")
+    print(f"uncached_p95_ms: {percentile(uncached, 95)}")
+    print(f"cached_p50_ms: {percentile(cached, 50)}")
+    print(f"cached_p95_ms: {percentile(cached, 95)}")
+    print_spot_checks(report)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
