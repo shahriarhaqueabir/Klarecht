@@ -1,30 +1,18 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-test.describe("Model Management", () => {
-  test("model select saves path", async ({ request }) => {
-    const res = await request.post("/api/models/select", {
-      data: { chatModelPath: "E:\\Projects\\ai\\models\\gemma-4-E2B_q4_0-it.gguf" },
-    });
-    expect(res.ok()).toBeTruthy();
-    const data = await res.json();
-    expect(data.status).toBe("saved");
-  });
+test("model onboarding lists exact guided-placement metadata", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByText("Hy-MT3-1.8B-Q4_K_M.gguf").first()).toBeVisible();
+  await expect(page.getByText("1348432160").first()).toBeVisible();
+  await expect(page.getByText("bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /download/i })).toHaveCount(0);
+});
 
-  test("capabilities reflect model selection", async ({ request }) => {
-    const res = await request.get("/api/capabilities");
-    expect(res.ok()).toBeTruthy();
-    const data = await res.json();
-    expect(data.chat.available).toBe(true);
-    expect(data.models.chat).toContain("gemma");
-  });
-
-  test("model catalog has entries", async ({ request }) => {
-    const res = await request.get("/api/models/available");
-    expect(res.ok()).toBeTruthy();
-    const data = await res.json();
-    expect(data.catalog.length).toBeGreaterThan(0);
-    expect(data.catalog[0]).toHaveProperty("id");
-    expect(data.catalog[0]).toHaveProperty("name");
-    expect(data.catalog[0]).toHaveProperty("sizeGB");
-  });
+test("capabilities expose search and translation only", async ({ request }) => {
+  const response = await request.get("/api/capabilities");
+  expect(response.ok()).toBeTruthy();
+  const json = await response.json();
+  const payload = json.data ?? json;
+  expect(payload.chat).toBeUndefined();
+  expect(payload.guidance).toBeUndefined();
 });

@@ -1,20 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Streaming", () => {
-  test("chat stream endpoint returns SSE", async ({ request }) => {
-    const res = await request.post("/api/chat", {
-      data: { messages: [{ role: "user", content: "Hi" }], mode: "local", stream: true },
-      timeout: 30000,
-    });
-    // Should return 200 (streaming) or 503 (no model)
-    expect([200, 503, 500]).toContain(res.status());
-    if (res.status() === 200) {
-      const contentType = res.headers()["content-type"] || "";
-      expect(contentType).toContain("text/event-stream");
-    }
-  });
-
-  test("translate endpoint works", async ({ request }) => {
+test.describe("Translation and search endpoints", () => {
+  test("translate endpoint returns a structured response", async ({ request }) => {
     const res = await request.post("/api/translate", {
       data: { text: "Der Vermieter kann die Miete erhöhen.", targetLang: "en" },
     });
@@ -22,6 +9,7 @@ test.describe("Streaming", () => {
     const data = await res.json();
     expect(data).toHaveProperty("translation");
     expect(data.translation.length).toBeGreaterThan(0);
+    expect(data).toHaveProperty("source");
   });
 
   test("search with sort parameter", async ({ request }) => {
