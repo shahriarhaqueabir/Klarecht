@@ -29,64 +29,84 @@ export interface DownloadableModel {
 
 // ── Downloadable model catalog ─────────────────────────────────────────────────
 
-export const MODEL_CATALOG: DownloadableModel[] = [
+export type ModelRole = "translate" | "embed";
+
+export interface ExpectedModel {
+  id: string;
+  role: ModelRole;
+  name: string;
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+  sourceUrl: string;
+  license: string;
+}
+
+/**
+ * The only two models the MVP understands. Placement is manual and guided;
+ * the app never downloads or bundles either file.
+ */
+export const EXPECTED_MODELS: ExpectedModel[] = [
   {
-    id: "gemma-4-e2b",
-    name: "Gemma 4 E2B",
-    description:
-      "Google's smallest model. Fast, runs on almost any hardware. Good for basic chat and translation.",
-    url: "https://huggingface.co/bartowski/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
-    filename: "gemma-4-E2B_q4_0-it.gguf",
-    sizeGB: 3.1,
-    family: "gemma",
-    quantization: "Q4_0",
-    recommended: true,
-    minVRAM: 2.5,
-  },
-  {
-    id: "qwen-3.8b-9b",
-    name: "Qwen 3.8B (9B params)",
-    description:
-      "Alibaba's model. Excellent German language support. Best for legal text and translation.",
-    url: "https://huggingface.co/bartowski/Qwen3.8-9B-GGUF/resolve/main/Qwen3.8-9B-Q4_K_M.gguf",
-    filename: "Qwen3.8-9B-Q4_K_M.gguf",
-    sizeGB: 5.4,
-    family: "qwen",
-    quantization: "Q4_K_M",
-    recommended: false,
-    minVRAM: 5.5,
-  },
-  {
-    id: "qwythos-9b",
-    name: "Qwythos 9B (Claude distillation)",
-    description:
-      "Claude-style model. Excellent at structured output (guidance paths, legal analysis).",
-    url: "https://huggingface.co/bartowski/Qwythos-9B-Claude-Mythos-5-1M-GGUF/resolve/main/Qwythos-9B-Claude-Mythos-5-1M-Q4_K_M.gguf",
-    filename: "Qwythos-9B-Claude-Mythos-5-1M-Q4_K_M.gguf",
-    sizeGB: 5.2,
-    family: "qwen",
-    quantization: "Q4_K_M",
-    recommended: false,
-    minVRAM: 5.5,
+    id: "hy-mt3",
+    role: "translate",
+    name: "Hy-MT3 1.8B Q4_K_M",
+    filename: "Hy-MT3-1.8B-Q4_K_M.gguf",
+    sizeBytes: 1348432160,
+    sha256: "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    sourceUrl: "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF",
+    license: "apache-2.0",
   },
   {
     id: "nomic-embed",
-    name: "Nomic Embed Text v1.5",
-    description:
-      "Purpose-built embedding model. Tiny (140MB). Enables semantic/vector search.",
-    url: "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF/resolve/main/nomic-embed-text-v1.5.Q4_K_M.gguf",
+    role: "embed",
+    name: "Nomic Embed Text v1.5 Q4_K_M",
     filename: "nomic-embed-text-v1.5.Q4_K_M.gguf",
-    sizeGB: 0.14,
-    family: "nomic",
-    quantization: "Q4_K_M",
-    recommended: true,
-    minVRAM: 0.5,
+    sizeBytes: 84106624,
+    sha256: "d4e388894e09cf3816e8b0896d81d265b55e7a9fff9ab03fe8bf4ef5e11295ac",
+    sourceUrl: "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF",
+    license: "apache-2.0",
   },
 ];
 
+export function findExpectedModel(filename: string): ExpectedModel | null {
+  const lower = filename.toLowerCase();
+  return (
+    EXPECTED_MODELS.find((model) => model.filename.toLowerCase() === lower) ?? null
+  );
+}
+
+export function validateModelFile(
+  model: ExpectedModel,
+  sizeBytes: number,
+  sha256: string,
+): { ok: true } | { ok: false; reason: "size" | "sha256" } {
+  if (sizeBytes !== model.sizeBytes) return { ok: false, reason: "size" };
+  if (sha256.toLowerCase() !== model.sha256.toLowerCase()) {
+    return { ok: false, reason: "sha256" };
+  }
+  return { ok: true };
+}
+
+export const MODEL_CATALOG: DownloadableModel[] = EXPECTED_MODELS.map((model) => ({
+  id: model.id,
+  name: model.name,
+  description:
+    model.role === "translate"
+      ? "Local translation model. Place the GGUF manually to enable on-demand translation."
+      : "Local embedding model. Place the GGUF manually to enable semantic search.",
+  url: model.sourceUrl,
+  filename: model.filename,
+  sizeGB: Math.round((model.sizeBytes / 1e9) * 100) / 100,
+  family: model.role,
+  quantization: "Q4_K_M",
+  recommended: true,
+  minVRAM: 0.5,
+}));
+
 // ── Model detection ───────────────────────────────────────────────────────────
 
-const COMMON_MODEL_DIRS = [
+export const COMMON_MODEL_DIRS = [
   path.join(os.homedir(), ".cache", "huggingface", "hub"),
   path.join(os.homedir(), "models"),
   path.join(os.homedir(), "Downloads"),
@@ -256,6 +276,7 @@ const CONFIG_PATH = path.join(os.homedir(), ".klarecht", "config.json");
 export interface KlarechtConfig {
   chatModelPath: string | null;
   embedModelPath: string | null;
+  translateModelPath: string | null;
   modelsDir: string;
   firstRunComplete: boolean;
 }
@@ -284,6 +305,7 @@ function defaultConfig(): KlarechtConfig {
   return {
     chatModelPath: null,
     embedModelPath: null,
+    translateModelPath: null,
     modelsDir: getModelsDir(),
     firstRunComplete: false,
   };

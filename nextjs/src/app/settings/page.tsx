@@ -19,7 +19,6 @@ import {
   MODE_LABELS,
   LANGUAGE_LABELS,
 } from "../../lib/types";
-import { RECOMMENDED_LOCAL_MODELS } from "../../lib/model-constants";
 import { SystemStatus } from "../../components/system-status";
 
 const MODE_ICONS: Record<ChatMode, typeof Plug> = {

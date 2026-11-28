@@ -12,7 +12,7 @@
 
 import type { AppLanguage } from "./types";
 import type { CitedLaw } from "./types";
-import { ANALYSIS_MODEL } from "./model-constants";
+import { DORMANT_ANALYSIS_MODEL } from "./model-constants";
 import type {
   FolderContext,
   FolderStatus,
@@ -431,7 +431,7 @@ async function callLocalBroker(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ANALYSIS_MODEL,
+        model: DORMANT_ANALYSIS_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },

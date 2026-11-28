@@ -1,14 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { saveConfig, scanForModels, getModelsDir } from "@/lib/model-manager";
+import { saveConfig } from "@/lib/model-manager";
 import fs from "fs";
-import path from "path";
 
 const SelectBodySchema = z.object({
   chatModelPath: z.string().optional(),
   embedModelPath: z.string().optional(),
+  translateModelPath: z.string().optional(),
   modelsDir: z.string().optional(),
 });
+
+function validateGgufPath(label: string, value: string | undefined) {
+  if (!value) return null;
+  if (!fs.existsSync(value)) {
+    return NextResponse.json(
+      { error: `${label} model not found: ${value}` },
+      { status: 404 },
+    );
+  }
+  if (!value.toLowerCase().endsWith(".gguf")) {
+    return NextResponse.json(
+      { error: `${label} model must be a .gguf file` },
+      { status: 400 },
+    );
+  }
+  return null;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,42 +35,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid request" }, { status: 422 });
     }
 
-    const { chatModelPath, embedModelPath, modelsDir } = parsed.data;
+    const { chatModelPath, embedModelPath, translateModelPath, modelsDir } =
+      parsed.data;
 
-    // Validate paths exist and are safe
-    if (chatModelPath) {
-      const resolved = path.resolve(chatModelPath);
-      if (resolved !== chatModelPath && !fs.existsSync(resolved)) {
-        // Path traversal attempt
-      }
-      if (!fs.existsSync(chatModelPath)) {
-        return NextResponse.json(
-          { error: `Chat model not found: ${chatModelPath}` },
-          { status: 404 },
-        );
-      }
-      // Must be a .gguf file
-      if (!chatModelPath.toLowerCase().endsWith(".gguf")) {
-        return NextResponse.json(
-          { error: "Chat model must be a .gguf file" },
-          { status: 400 },
-        );
-      }
-    }
-    if (embedModelPath) {
-      if (!fs.existsSync(embedModelPath)) {
-        return NextResponse.json(
-          { error: `Embed model not found: ${embedModelPath}` },
-          { status: 404 },
-        );
-      }
-      if (!embedModelPath.toLowerCase().endsWith(".gguf")) {
-        return NextResponse.json(
-          { error: "Embed model must be a .gguf file" },
-          { status: 400 },
-        );
-      }
-    }
+    const invalid = [
+      validateGgufPath("Chat", chatModelPath),
+      validateGgufPath("Embed", embedModelPath),
+      validateGgufPath("Translate", translateModelPath),
+    ].find((result) => result !== null);
+    if (invalid) return invalid;
+
     if (modelsDir && !fs.existsSync(modelsDir)) {
       return NextResponse.json(
         { error: `Directory not found: ${modelsDir}` },
@@ -64,11 +55,15 @@ export async function POST(req: NextRequest) {
     saveConfig({
       ...(chatModelPath ? { chatModelPath } : {}),
       ...(embedModelPath ? { embedModelPath } : {}),
+      ...(translateModelPath ? { translateModelPath } : {}),
       ...(modelsDir ? { modelsDir } : {}),
       firstRunComplete: true,
     });
 
-    return NextResponse.json({ status: "saved", config: { chatModelPath, embedModelPath, modelsDir } });
+    return NextResponse.json({
+      status: "saved",
+      config: { chatModelPath, embedModelPath, translateModelPath, modelsDir },
+    });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "Unknown error" }, { status: 500 });
   }

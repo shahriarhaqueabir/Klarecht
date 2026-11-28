@@ -21,7 +21,7 @@ import type { FolderFormData } from "../../components/folder-modal";
 import type { GuidancePath, FolderContext } from "../../lib/guidance-types";
 import { FOLDER_STATUS_LABELS } from "../../lib/guidance-types";
 import { parseGuidanceResponse, attachCostEstimates } from "../../lib/guidance";
-import { ANALYSIS_MODEL } from "../../lib/model-constants";
+import { DORMANT_ANALYSIS_MODEL } from "../../lib/model-constants";
 import { getFolders, createFolder } from "../../lib/bookmarks-v2";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useChat } from "../../components/chat-context";
@@ -156,7 +156,7 @@ export default function GuidancePage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: ANALYSIS_MODEL,
+            model: DORMANT_ANALYSIS_MODEL,
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt },

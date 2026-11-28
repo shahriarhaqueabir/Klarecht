@@ -11,7 +11,7 @@
 
 import type { AppLanguage } from "./types";
 import { z } from "zod";
-import { TRANSLATION_MODEL } from "./model-constants";
+import { DORMANT_TRANSLATION_MODEL } from "./model-constants";
 import { createDb } from "./db";
 
 // ── LibreTranslate Language Code Mapping ──────────────────────────────────
@@ -39,7 +39,7 @@ const LIBRE_LANG_CODES: Record<string, string> = {
 const OLLAMA_URL = "http://localhost:11434";
 const OLLAMA_TRANSLATE_TIMEOUT_MS = 3_000;
 const OLLAMA_PROBE_TIMEOUT_MS = 1_000;
-// TRANSLATION_MODEL imported from ./model-constants
+// DORMANT_TRANSLATION_MODEL imported from ./model-constants
 
 // Language names for Ollama translation prompts
 const OLLAMA_LANG_NAMES: Record<string, string> = {
@@ -169,7 +169,7 @@ ${targetLang === "en" ? "English" : "German"}:`;
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: TRANSLATION_MODEL,
+        model: DORMANT_TRANSLATION_MODEL,
         prompt,
         stream: false,
         options: {

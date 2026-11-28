@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createDb, closeDb } from "../../../lib/db";
 import { sanitizeErrorMessage } from "../../../lib/sanitize";
-import { TRANSLATION_MODEL } from "../../../lib/model-constants";
 import { translate } from "../../../lib/ai-provider";
 import { LANGUAGE_NAMES, type AppLanguage } from "../../../lib/types";
 

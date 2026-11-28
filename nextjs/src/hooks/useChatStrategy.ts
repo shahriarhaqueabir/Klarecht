@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { ChatMode, CitedLaw, ChatSettings, LANGUAGE_NAMES } from "../lib/types";
-import { ANALYSIS_MODEL } from "../lib/model-constants";
+import { DORMANT_ANALYSIS_MODEL } from "../lib/model-constants";
 import { stripThinkTags } from "../lib/prompt-format";
 import { buildOllamaChatBody, parseOllamaStreamLine } from "../lib/ollama";
 
@@ -101,7 +101,7 @@ export function useChatStrategy({
             const ollamaBody = buildOllamaChatBody({
               message: userMsg,
               context: contextStr,
-              model: ANALYSIS_MODEL,
+              model: DORMANT_ANALYSIS_MODEL,
               systemPrompt: settings.ollamaParams?.system_prompt,
               language: LANGUAGE_NAMES[settings.language] || "English",
               temperature: settings.ollamaParams?.temperature,
