@@ -31,6 +31,9 @@ let chatContext: any = null;
 let chatSession: any = null;
 let embedModel: any = null;
 let embedContext: any = null;
+let translateModel: any = null;
+let translateContext: any = null;
+let translateSession: any = null;
 
 let modelLoadPromise: Promise<void> | null = null;
 let lastUsed = Date.now();
@@ -133,6 +136,15 @@ async function unloadIfIdle(): Promise<void> {
     await chatModel.dispose();
     chatModel = null;
   }
+  if (translateSession) translateSession = null;
+  if (translateContext) {
+    await translateContext.dispose();
+    translateContext = null;
+  }
+  if (translateModel) {
+    await translateModel.dispose();
+    translateModel = null;
+  }
   if (embedContext) {
     await embedContext.dispose();
     embedContext = null;
@@ -148,11 +160,17 @@ async function unloadIfIdle(): Promise<void> {
 export async function checkLlmHealth(): Promise<LlmHealth> {
   const config = loadConfig();
 
-  if (!config.chatModelPath || !fs.existsSync(config.chatModelPath)) {
-    return { healthy: false, models: [], error: "No chat model configured" };
+  if (!config.translateModelPath || !fs.existsSync(config.translateModelPath)) {
+    return {
+      healthy: false,
+      models: [],
+      error: "No translation model configured",
+    };
   }
 
-  const models: string[] = [config.chatModelPath.split(/[\\/]/).pop() || "chat"];
+  const models: string[] = [
+    config.translateModelPath.split(/[\\/]/).pop() || "translate",
+  ];
   if (config.embedModelPath && fs.existsSync(config.embedModelPath)) {
     models.push(config.embedModelPath.split(/[\\/]/).pop() || "embed");
   }
@@ -235,15 +253,91 @@ export async function translateWithLlm(
   text: string,
   targetLang: string,
 ): Promise<string> {
-  const messages: LlmMessage[] = [
-    {
-      role: "system",
-      content: `You are a legal translator. Translate the following German legal text to ${targetLang}. Preserve legal terminology. Output only the translation.`,
-    },
-    { role: "user", content: text },
-  ];
+  return translateWithLocalModel(text, targetLang);
+}
 
-  return chatWithLlm(messages, { temperature: 0, maxTokens: 2048 });
+export function buildTranslationPrompt(
+  text: string,
+  targetLanguage: string,
+): string {
+  return [
+    `You are a literal legal translator. Translate the German legal text below into ${targetLanguage}.`,
+    "Do not summarize. Do not paraphrase. Do not omit any sentence, number, or legal reference.",
+    "Preserve legal terms such as §, Absatz, Satz, BGB, and paragraph numbering verbatim.",
+    "Output only the translation, with no preamble or commentary.",
+    "",
+    "German legal text:",
+    text,
+  ].join("\n");
+}
+
+export function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  operation: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${operation} timed out after ${timeoutMs}ms`)),
+      timeoutMs,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+async function loadTranslateModel(): Promise<void> {
+  if (translateModel) return;
+  const config = loadConfig();
+  if (!config.translateModelPath || !fs.existsSync(config.translateModelPath)) {
+    throw new Error(
+      "No translation model configured. Place the Hy-MT3 GGUF to enable translation.",
+    );
+  }
+  const llama = await ensureLlama();
+  translateModel = await llama.loadModel({ modelPath: config.translateModelPath });
+  translateContext = await translateModel.createContext({ contextSize: 2048 });
+  const mod = await getNodeLlamaCpp();
+  translateSession = new mod.LlamaChatSession({
+    contextSequence: translateContext.getSequence(),
+  });
+}
+
+/**
+ * Translate using the dedicated Hy-MT3 slot. Never falls back to chat or Ollama.
+ */
+export async function translateWithLocalModel(
+  text: string,
+  targetLanguage: string,
+  timeoutMs = 90_000,
+): Promise<string> {
+  lastUsed = Date.now();
+  await loadTranslateModel();
+  if (!translateContext) throw new Error("Translation context not initialized");
+
+  // A fresh chat session uses the context sequence sequentially, so prior
+  // legal text cannot leak into the next translation.
+  const mod = await getNodeLlamaCpp();
+  translateSession = new mod.LlamaChatSession({
+    contextSequence: translateContext.getSequence(),
+  });
+
+  const prompt = buildTranslationPrompt(text, targetLanguage);
+  const result = await withTimeout(
+    translateSession.prompt(prompt, { temperature: 0, maxTokens: 2048 }),
+    timeoutMs,
+    "translation",
+  );
+
+  return typeof result === "string" ? result.trim() : String(result ?? "").trim();
 }
 
 // ── Cleanup ────────────────────────────────────────────────────────────────────
@@ -257,6 +351,15 @@ export async function disposeLlm(): Promise<void> {
   if (chatModel) {
     await chatModel.dispose();
     chatModel = null;
+  }
+  if (translateSession) translateSession = null;
+  if (translateContext) {
+    await translateContext.dispose();
+    translateContext = null;
+  }
+  if (translateModel) {
+    await translateModel.dispose();
+    translateModel = null;
   }
   if (embedContext) {
     await embedContext.dispose();
