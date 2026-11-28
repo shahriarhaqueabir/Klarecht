@@ -6,7 +6,7 @@ import { useChat } from "../../components/chat-context";
 import { useOnboarding } from "../../components/onboarding-context";
 import { useLanguage } from "../../hooks/useLanguage";
 import { LANGUAGE_LABELS, type AppLanguage } from "../../lib/types";
-import { EXPECTED_MODELS } from "../../lib/model-manager";
+import { EXPECTED_MODELS } from "../../lib/model-catalog";
 import { SystemStatus } from "../../components/system-status";
 
 interface DetectedModel {
@@ -249,7 +249,8 @@ export default function SettingsPage() {
                     </span>
                   </div>
                   <p className="text-xs text-zinc-500 font-mono break-all">
-                    {formatSize(model.sizeBytes)} · SHA-256 {model.sha256}
+                    {model.sizeBytes} bytes ({formatSize(model.sizeBytes)}) · SHA-256{" "}
+                    {model.sha256}
                   </p>
                   <button
                     onClick={() => handleSelect(model)}

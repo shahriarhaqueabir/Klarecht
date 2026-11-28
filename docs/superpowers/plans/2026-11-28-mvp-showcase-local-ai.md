@@ -1620,7 +1620,7 @@ Run the real suite. A stand-in GGUF can be supplied by the caller for translatio
 KLARECHT_TEST_MODEL_DIR="<caller-supplied dir>" KLARECHT_TEST_TRANSLATE_MODEL="<stand-in gguf>" npx playwright test
 ```
 
-Expected: `42` or more tests, `0` failed. If no stand-in is provided, the translation-specific assertion is skipped and the run must still be `0` failed with an explicit skip note in the report. Do not claim a live translation pass without a real or stand-in GGUF.
+Expected: all discovered MVP specs pass with `0` failed (`19` tests with the committed specs, `20` with the optional stand-in spec). The earlier `42+` estimate counted the pre-MVP suite and was stale. If no stand-in is provided, the translation-specific assertion is skipped and the run must still be `0` failed with an explicit skip note in the report. Do not claim a live translation pass without a real or stand-in GGUF.
 
 Add a translation-in-norm-detail spec only when a stand-in is supplied:
 
