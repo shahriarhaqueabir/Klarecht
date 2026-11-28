@@ -1650,12 +1650,12 @@ Expected: discovery clean; full E2E exit 0 with skips only for model-dependent c
 
 **Files**
 - Rewrite `scripts/benchmark_models.py`
-- Create `scripts/benchmark_models.test.py`
+- Create `scripts/benchmark_models_test.py`
 - Create `docs/mvp-benchmark.md` (report template with honest deferral fields)
 
 **RED**
 
-`scripts/benchmark_models.test.py` (complete file):
+`scripts/benchmark_models_test.py` (complete file):
 
 ```python
 import statistics
@@ -1677,7 +1677,7 @@ class BenchmarkContractTests(unittest.TestCase):
         self.assertIn("§", report["terms"][0]["source"])
 ```
 
-Run `cd scripts && python -m unittest benchmark_models.test -v`. Expected: fails because `benchmark_models.py` lacks `percentile` and `spot_check_terms`.
+Run `cd scripts && python -m unittest benchmark_models_test -v`. Expected: fails because `benchmark_models.py` lacks `percentile` and `spot_check_terms`.
 
 **GREEN**
 
@@ -1714,13 +1714,13 @@ Status: <measured / skipped with reason>
 **Verification**
 
 ```bash
-cd scripts && python -m unittest benchmark_models.test -v
+cd scripts && python -m unittest benchmark_models_test -v
 cd ../nextjs && npx tsc --noEmit
 ```
 
 Expected: 2 tests pass; typecheck exit 0. A benchmark sample run is **not** claimed unless a real or stand-in GGUF is supplied.
 
-**Commit:** `git add scripts/benchmark_models.py scripts/benchmark_models.test.py docs/mvp-benchmark.md` then `git commit -m "bench: add translation p50/p95 and legal-term spot checks"`.
+**Commit:** `git add scripts/benchmark_models.py scripts/benchmark_models_test.py docs/mvp-benchmark.md` then `git commit -m "bench: add translation p50/p95 and legal-term spot checks"`.
 
 ---
 
