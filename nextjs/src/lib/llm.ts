@@ -33,7 +33,7 @@ let embedModel: any = null;
 let embedContext: any = null;
 let translateModel: any = null;
 let translateContext: any = null;
-let translateSequence: any = null;
+let translateSequence: unknown = null;
 let translateSession: any = null;
 
 let modelLoadPromise: Promise<void> | null = null;
