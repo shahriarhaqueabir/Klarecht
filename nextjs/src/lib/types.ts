@@ -42,14 +42,14 @@ export const MODE_LABELS: Record<
   { label: string; description: string }
 > = {
   local: {
-    label: "Local AI",
+    label: "Local Models",
     description:
-      "Connects directly to Ollama running on your machine (ollama serve). Works from any device — your browser reaches your local Ollama via localhost:11434. Use any Ollama model; recommended: 'german-legal' (6.6GB) for legal analysis, 'qwen2.5:1.5b-translate' (1GB) for translations.",
+      "Translation runs locally with a placed Hy-MT3 GGUF model. Search stays available without any model. No server setup or account is required.",
   },
   basic: {
     label: "Basic Search",
     description:
-      "Searches laws and shows relevant paragraphs. No AI generation. No translation — switch to Local AI for multilingual support.",
+      "Searches laws and shows relevant paragraphs. Translation requires placing the local Hy-MT3 GGUF model.",
   },
 };
 
@@ -103,7 +103,12 @@ export const DEFAULT_OLLAMA_PARAMS: OllamaParams = {
 export interface ChatSettings {
   mode: ChatMode;
   language: AppLanguage;
-  // Local AI
+  /** Path to the manually placed Hy-MT3 GGUF used for on-demand translation. */
+  translateModelPath?: string | null;
+  /**
+   * Legacy fields kept only for dormant chat/guidance state migration.
+   * The MVP never uses them for search or translation.
+   */
   ollamaUrl: string;
   ollamaParams: OllamaParams;
 }
@@ -111,7 +116,8 @@ export interface ChatSettings {
 export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   mode: "basic",
   language: "en",
-  ollamaUrl: "http://localhost:11434",
+  translateModelPath: null,
+  ollamaUrl: "",
   ollamaParams: DEFAULT_OLLAMA_PARAMS,
 };
 

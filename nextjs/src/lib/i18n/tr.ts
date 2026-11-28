@@ -52,7 +52,7 @@ export const TR: Record<string, string> = {
   "chat.settings": "Ayarlar",
   "chat.local_offline": "Yerel Node Kapalı",
   "chat.startup_hint":
-    "Yerel Ollama ve brokeri başlatın, tamamen yerel AI modunu etkinleştirmek için.",
+    "Çevrimdışı çeviri ve anlamsal arama için yerel GGUF modellerini yerleştirin.",
   "chat.mode_basic": "Temel",
   "chat.mode_browser": "Tarayıcı",
   "chat.mode_cloud": "Bulut",
@@ -89,12 +89,12 @@ export const TR: Record<string, string> = {
   "onboarding.no": "Hayır",
   "onboarding.browser_q":
     "Kanunu tarayıcıda tamamen çalışmasını istiyor musunuz?",
-  "onboarding.ollama_q": "Ollama yazılımınız var mı?",
+  "onboarding.ollama_q": "Yerel GGUF model dosyalarınız hazır mı?",
   "onboarding.recommend_cloud":
     "Bulut AI — en iyi kalite, sizin kendi anahtarınızla",
   "onboarding.recommend_browser":
     "Tarayıcı AI — tamamen gizli, tarayıcıda çalışır (~1GB indirme)",
-  "onboarding.recommend_local": "Yerel AI — yerel, Ollama kullanır",
+  "onboarding.recommend_local": "Yerel modeller — çevrimdışı, yerleştirilmiş GGUF dosyalarını kullanır",
   "onboarding.recommend_basic": "Temel Arama — hukuki, doğrudan kanun arama",
   "onboarding.feature_title": "Neler Yapabilirsiniz",
   "onboarding.feature_search": "6000'den fazla kanunu elinde",
@@ -124,7 +124,7 @@ export const TR: Record<string, string> = {
   "onboarding.config_cloud":
     "OpenAI, Anthropic veya uyumlu API anahtarınızı girin. Anahtarınız şifrelenir ve sunucumuzda güvenle saklanır.",
   "onboarding.config_local":
-    "Makinenizdeki Ollama'ya bağlanın. Broker aşağıdaki URL'de veya Ollama doğrudan 11434 portunda çalışır.",
+    "GGUF dosyasını bu cihaza yerleştirin, ardından aşağıdan seçin.",
   "onboarding.config_browser":
     "Tarayıcı AI, bir Qwen3-0.6B modelini (~570MB indirme) tamamen tarayıcınızda Web Workers aracılığıyla çalıştırır. Tamamen gizli — verileriniz makinenizden çıkmaz.",
   "onboarding.config_basic":
@@ -139,7 +139,7 @@ export const TR: Record<string, string> = {
   "onboarding.local_status_checking": "Kontrol ediliyor...",
   "onboarding.local_status_connected": "Bağlı",
   "onboarding.local_status_offline":
-    "Çevrimdışı — Ollama'nın çalıştığından emin olun",
+    "Çevrimdışı — yerel GGUF modelini yerleştirin",
   "onboarding.summary_title": "Kurulum Özetiniz",
   "onboarding.summary_desc":
     "Alman kanunlarını keşfetmeye hazırsınız. İşte yapılandırmanız.",
@@ -179,7 +179,7 @@ export const TR: Record<string, string> = {
     "Kendi OpenAI/Anthropic anahtarınızı getirin. En iyi kalite, en hızlı yanıt. Faturalandırmayı siz kontrol edersiniz.",
   "home.mode_local": "Yerel Yapay Zeka",
   "home.mode_local_desc":
-    "Yerel broker aracılığıyla makinenizdeki Ollama'ya bağlanın. Tamamen çevrimdışı, ağınızdan hiçbir veri çıkmaz.",
+    "Bu cihazdaki modelleri kullanın. Tamamen çevrimdışı, ağınızdan hiçbir veri çıkmaz.",
   "home.get_started": "Başlayın",
 
   /* ── Search Bar strings ── */
@@ -293,7 +293,7 @@ export const TR: Record<string, string> = {
   "chat.limitation_cloud":
     "Bulut AI — kendi API anahtarınızı kullanır. Sağlayıcınız tarafından faturalandırılırsınız.",
   "chat.limitation_local":
-    "Yerel AI — yalnızca broker.py ve Ollama makinenizde çalışırken kullanılabilir.",
+    "Yerel modeller — bu cihaza yerleştirilen GGUF dosyalarıyla çalışır.",
   "chat.conversations": "Konuşmalar",
   "chat.new_conversation": "Yeni Konuşma",
   "chat.type_message": "Hukuki sorunuzu yazın...",

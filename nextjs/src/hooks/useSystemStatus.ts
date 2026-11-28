@@ -16,56 +16,44 @@ export interface SystemStatus {
   overall: "ok" | "warn" | "error" | "unknown";
   /** Per-service statuses */
   services: ServiceStatus[];
-  /** Current AI mode */
+  /** Current mode */
   mode: string;
   /** Timestamp of last check */
   lastChecked: string;
 }
 
-//  SSRF-safe localhost check (same regex as useChatStrategy)
-
-const LOCAL_URL_REGEX = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+interface Capabilities {
+  search?: { available?: boolean };
+  translation?: { available?: boolean };
+  semantic?: { available?: boolean };
+}
 
 //  Hook
 
 export function useSystemStatus(): SystemStatus {
-  const { settings, mode } = useChat();
+  const { mode } = useChat();
 
   const [lastChecked, setLastChecked] = useState<string>(
     new Date().toISOString(),
   );
-  const [ollamaReachable, setOllamaReachable] = useState<boolean | null>(null);
-  const [ollamaModels, setOllamaModels] = useState<string[]>([]);
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [dbStatus, setDbStatus] = useState<{
     laws: number;
     norms: number;
     embeddings: number;
   } | null>(null);
 
-  //  Check Ollama from browser
-  const checkOllama = useCallback(async () => {
-    const url = settings.ollamaUrl || "http://localhost:11434";
-    if (!LOCAL_URL_REGEX.test(url)) {
-      setOllamaReachable(false);
-      return;
-    }
+  const checkCapabilities = useCallback(async () => {
     try {
-      const res = await fetch(`${url}/api/tags`, {
+      const res = await fetch("/api/capabilities", {
         signal: AbortSignal.timeout(3000),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setOllamaReachable(true);
-        setOllamaModels((data.models || []).map((m: any) => m.name));
-      } else {
-        setOllamaReachable(false);
-      }
+      setCapabilities(res.ok ? await res.json() : null);
     } catch {
-      setOllamaReachable(false);
+      setCapabilities(null);
     }
-  }, [settings.ollamaUrl]);
+  }, []);
 
-  //  Check database status via API
   const checkDb = useCallback(async () => {
     try {
       const res = await fetch("/api/diagnostics", {
@@ -78,12 +66,11 @@ export function useSystemStatus(): SystemStatus {
     }
   }, []);
 
-  //  Run all checks
   const runChecks = useCallback(() => {
-    checkOllama();
+    checkCapabilities();
     checkDb();
     setLastChecked(new Date().toISOString());
-  }, [checkOllama, checkDb]);
+  }, [checkCapabilities, checkDb]);
 
   // Initial check + poll every 30s
   useEffect(() => {
@@ -104,38 +91,42 @@ export function useSystemStatus(): SystemStatus {
       : "Not checked",
   });
 
-  // 2. Vector Search (embeddings)
-  const embedCount = dbStatus?.embeddings || 0;
-  const totalNorms = dbStatus?.norms || 0;
-  const embedPct =
-    totalNorms > 0 ? Math.round((embedCount / totalNorms) * 100) : 0;
+  // 2. Full-text search is always available offline
   services.push({
-    label: "Vector Search",
-    status: embedCount > 0 ? (embedPct >= 100 ? "ok" : "warn") : "unknown",
-    message:
-      embedCount > 0
-        ? `${embedCount.toLocaleString()} / ${totalNorms.toLocaleString()} norms embedded (${embedPct}%)`
-        : "No embeddings yet",
+    label: "Search (FTS)",
+    status: capabilities?.search?.available === false ? "error" : "ok",
+    message: "Full-text index ready",
   });
 
-  // 3. Ollama (always shown in local mode)
-  if (mode === "local" || true) {
-    services.push({
-      label: "Local AI (Ollama)",
-      status:
-        ollamaReachable === true
+  // 3. Semantic search needs a manually placed embedding model
+  const semanticAvailable = capabilities?.semantic?.available === true;
+  services.push({
+    label: "Semantic",
+    status:
+      capabilities === null
+        ? "unknown"
+        : semanticAvailable
           ? "ok"
-          : ollamaReachable === false
-            ? "error"
-            : "unknown",
-      message:
-        ollamaReachable === true
-          ? `${ollamaModels.length} models available`
-          : ollamaReachable === false
-            ? "Unreachable - start Ollama (ollama serve)"
-            : "Checking...",
-    });
-  }
+          : "warn",
+    message: semanticAvailable
+      ? "Vector search on"
+      : "install nomic-embed GGUF to enable",
+  });
+
+  // 4. Translation needs a manually placed Hy-MT3 model
+  const translationAvailable = capabilities?.translation?.available === true;
+  services.push({
+    label: "Translation",
+    status:
+      capabilities === null
+        ? "unknown"
+        : translationAvailable
+          ? "ok"
+          : "warn",
+    message: translationAvailable
+      ? "Hy-MT3 ready"
+      : "Place Hy-MT3 GGUF to enable translation",
+  });
 
   // Overall status = worst case
   const priority: Record<string, number> = {

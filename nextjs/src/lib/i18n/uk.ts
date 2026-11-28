@@ -46,7 +46,7 @@ export const UK: Record<string, string> = {
   "chat.settings": "Налаштування",
   "chat.local_offline": "Локальна Оффлайн-нода",
   "chat.startup_hint":
-    "Запустіть свій локальний Ollama і брукер, щоб увімкнути повністю оффлайн режим штучного інтелекту",
+    "Розмістіть локальні моделі GGUF, щоб увімкнути переклад і семантичний пошук офлайн",
   "chat.mode_basic": "Базовий",
   "chat.mode_browser": "Веб-браузер",
   "chat.mode_cloud": "Хмара",
@@ -78,13 +78,13 @@ export const UK: Record<string, string> = {
   "onboarding.no": "Ні",
   "onboarding.browser_q":
     "Хочете, щоб штучний інтелект працював повністю у вашому браузері?",
-  "onboarding.ollama_q": "Маєте встановлений Ollama на своєму комп'ютері?",
+  "onboarding.ollama_q": "Чи готові файли локальних моделей GGUF?",
   "onboarding.recommend_cloud":
     "Хмарний штучний інтелект — найкраща якість, приведіть свій ключ",
   "onboarding.recommend_browser":
     "Веб-браузерний штучний інтелект — повністю приватний, працює в браузері (~1GB завантаження)",
   "onboarding.recommend_local":
-    "Локальний штучний інтелект — оффлайн, використовує ваш локальний Ollama",
+    "Локальні моделі — офлайн, використовують розміщені файли GGUF",
   "onboarding.recommend_basic":
     "Базовий пошук — без штучного інтелекту, безпосередній пошук законів",
   "onboarding.feature_title": "Що ви можете зробити",
@@ -115,7 +115,7 @@ export const UK: Record<string, string> = {
   "onboarding.config_cloud":
     "Введіть ключ API OpenAI, Anthropic або сумісний. Ваш ключ шифрується та безпечно зберігається на нашому сервері.",
   "onboarding.config_local":
-    "Підключіться до Ollama на вашому комп'ютері. Брокер працює за URL нижче, або Ollama безпосередньо на порту 11434.",
+    "Розмістіть файл GGUF на цьому пристрої, потім виберіть його нижче.",
   "onboarding.config_browser":
     "Браузерний ШІ запускає модель Qwen3-0.6B (~570MB завантаження) повністю у вашому браузері через Web Workers. Повністю приватно — жодні дані не покидають ваш пристрій.",
   "onboarding.config_basic":
@@ -130,7 +130,7 @@ export const UK: Record<string, string> = {
   "onboarding.local_status_checking": "Перевірка...",
   "onboarding.local_status_connected": "Підключено",
   "onboarding.local_status_offline":
-    "Офлайн — переконайтеся, що Ollama запущено",
+    "Офлайн — розмістіть локальну модель GGUF",
   "onboarding.summary_title": "Підсумок налаштувань",
   "onboarding.summary_desc":
     "Ви готові досліджувати німецьке законодавство. Ось ваша конфігурація.",
@@ -169,7 +169,7 @@ export const UK: Record<string, string> = {
     "Використовуйте свій власний ключ OpenAI/Anthropic. Найкраща якість, найшвидша відповідь. Ви самі контролюєте витрати.",
   "home.mode_local": "Локальний ШІ",
   "home.mode_local_desc":
-    "Підключайтеся до Ollama на вашому комп'ютері через локальний брокер. Повністю офлайн, дані не покидають вашу мережу.",
+    "Використовуйте моделі, розміщені на цьому пристрої. Повністю офлайн, дані не покидають вашу мережу.",
   "home.get_started": "Почати",
 
   /* ── Search Bar strings ── */
@@ -282,7 +282,7 @@ export const UK: Record<string, string> = {
   "chat.limitation_cloud":
     "Хмарний ШІ — використовує ваш власний ключ API. Оплачуєте використання вашому провайдеру.",
   "chat.limitation_local":
-    "Локальний ШІ — працює лише коли broker.py та Ollama запущені на вашому комп'ютері.",
+    "Локальні моделі — працюють із файлами GGUF, розміщеними на цьому пристрої.",
   "chat.conversations": "Розмови",
   "chat.new_conversation": "Нова розмова",
   "chat.type_message": "Введіть ваше юридичне запитання...",

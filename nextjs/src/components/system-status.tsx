@@ -35,7 +35,7 @@ function statusDot(status: ServiceStatus["status"]): string {
 // ── Mode label map ──────────────────────────────────────────────────────────
 
 const MODE_LABELS: Record<string, string> = {
-  local: "Local AI (Ollama)",
+  local: "Local Models",
   basic: "Basic Search",
 };
 

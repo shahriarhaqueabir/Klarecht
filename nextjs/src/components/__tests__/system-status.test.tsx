@@ -20,7 +20,7 @@ vi.mock("../../hooks/useSystemStatus", () => ({
 
 vi.mock("../chat-context", () => ({
   useChat: () => ({
-    settings: { ollamaUrl: "http://localhost:11434" },
+    settings: {},
   }),
 }));
 
@@ -117,7 +117,7 @@ describe("SystemStatus", () => {
   it("displays current mode label in panel header", () => {
     mockStatus.mode = "local";
     render(<SystemStatus panel />);
-    expect(screen.getByText("Local AI (Ollama)")).toBeInTheDocument();
+    expect(screen.getByText("Local Models")).toBeInTheDocument();
   });
 
   it("displays fallback mode string for unknown modes", () => {

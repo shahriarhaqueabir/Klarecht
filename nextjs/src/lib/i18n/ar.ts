@@ -46,7 +46,7 @@ export const AR: Record<string, string> = {
   "chat.settings": "الإعدادات",
   "chat.local_offline": "محلي غير متصل",
   "chat.startup_hint":
-    "بدء النود Ollama ومقاعد التواصل لتفعيل وضع التحكم الكامل على الإنترنت",
+    "ضع نماذج GGUF المحلية لتفعيل الترجمة والبحث الدلالي دون اتصال",
   "chat.mode_basic": "أساسي",
   "chat.mode_browser": "بروزر",
   "chat.mode_cloud": "الغطاء",
@@ -77,11 +77,11 @@ export const AR: Record<string, string> = {
   "onboarding.yes": "نعم",
   "onboarding.no": "لا",
   "onboarding.browser_q": "هل تريد AI يتم إجراءه كاملًا في البروزر؟",
-  "onboarding.ollama_q": "هل لديك Ollama مثبت على جهازك؟",
+  "onboarding.ollama_q": "هل لديك ملفات نماذج GGUF المحلية جاهزة؟",
   "onboarding.recommend_cloud": "الغطاء AI — الأفضل الجودة، إستخدم مفتاحك",
   "onboarding.recommend_browser":
     "AI البروزر — معطي الخصوصية، يتم إجراءه في البروزر (~1GB للتحميل)",
-  "onboarding.recommend_local": "AI محلي — غير متصل، يستخدم Ollama",
+  "onboarding.recommend_local": "نماذج محلية — دون اتصال، تستخدم ملفات GGUF موضوعة",
   "onboarding.recommend_basic": "بحث أساسي — لا AI، البحث القانوني المباشر",
   "onboarding.feature_title": "ماذا يمكنك العمل به",
   "onboarding.feature_search": "بحث في 6000+ قانون متوفر",
@@ -107,7 +107,7 @@ export const AR: Record<string, string> = {
   "onboarding.config_title": "إعداد {mode}",
   "onboarding.config_desc": "قم بإعداد اتصال {mode} قبل البدء.",
   "onboarding.config_cloud": "أدخل مفتاح API الخاص بـ OpenAI أو Anthropic أو أي مفتاح متوافق. يتم تشفير مفتاحك وتخزينه بشكل آمن على خادمنا.",
-  "onboarding.config_local": "اتصل بـ Ollama على جهازك. يعمل الوسيط على الرابط أدناه، أو Ollama مباشرة على المنفذ 11434.",
+  "onboarding.config_local": "ضع ملف GGUF على هذا الجهاز، ثم اختره من الأسفل.",
   "onboarding.config_browser": "يقوم ذكاء اصطناعي المتصفح بتشغيل نموذج Qwen3-0.6B (تنزيل ~570MB) بالكامل في متصفحك عبر Web Workers. خصوصية كاملة — لا تغادر بياناتك جهازك.",
   "onboarding.config_basic": "لا حاجة لإعداد. ابحث في جميع القوانين الـ 6000+ واقرأ المقتطفات مباشرة. تستخدم الترجمات نفس نموذج المتصفح المستخدم في ذكاء اصطناعي المتصفح.",
   "onboarding.api_key_placeholder": "sk-...",
@@ -118,7 +118,7 @@ export const AR: Record<string, string> = {
   "onboarding.local_model_label": "النموذج",
   "onboarding.local_status_checking": "جارٍ التحقق...",
   "onboarding.local_status_connected": "متصل",
-  "onboarding.local_status_offline": "غير متصل — تأكد من تشغيل Ollama",
+  "onboarding.local_status_offline": "غير متصل — ضع نموذج GGUF المحلي",
   "onboarding.summary_title": "ملخص الإعدادات",
   "onboarding.summary_desc": "أنت مستعد لاستكشاف القانون الألماني. إليك إعداداتك.",
   "onboarding.mode_local": "ذكاء اصطناعي محلي",
@@ -150,7 +150,7 @@ export const AR: Record<string, string> = {
     "أحضر مفتاح OpenAI/Anthropic الخاص بك. أفضل جودة، أسرع استجابة. أنت تتحكم في الفواتير.",
   "home.mode_local": "الذكاء الاصطناعي المحلي",
   "home.mode_local_desc":
-    "اتصل بـ Ollama على جهازك عبر الوسيط المحلي. غير متصل تمامًا، لا توجد بيانات تغادر شبكتك.",
+    "استخدم النماذج الموضوعة على هذا الجهاز. دون اتصال تمامًا، لا تخرج أي بيانات من شبكتك.",
   "home.get_started": "ابدأ الآن",
 
   "search_bar.mode_search": "بحث في القوانين",
@@ -258,7 +258,7 @@ export const AR: Record<string, string> = {
   "chat.limitation_cloud":
     "ذكاء اصطناعي سحابي — يستخدم مفتاح API الخاص بك. يتم الفوترة من قبل مزود الخدمة الخاص بك.",
   "chat.limitation_local":
-    "ذكاء اصطناعي محلي — يعمل فقط عندما يكون broker.py و Ollama قيد التشغيل على جهازك.",
+    "نماذج محلية — تعمل مع ملفات GGUF الموضوعة على هذا الجهاز.",
   "chat.conversations": "المحادثات",
   "chat.new_conversation": "محادثة جديدة",
   "chat.type_message": "اكتب سؤالك القانوني...",

@@ -10,6 +10,9 @@ import { PL } from "./pl";
 import { UK } from "./uk";
 import { RU } from "./ru";
 
+/** Shown whenever vector search is requested without a placed embedding model. */
+export const SEMANTIC_DISABLED_NOTE = "install nomic-embed GGUF to enable";
+
 export const LANGUAGE_MAP: Record<AppLanguage, Record<string, string>> = {
   de: DE,
   en: EN,

@@ -45,7 +45,7 @@ export const EN: Record<string, string> = {
   "chat.settings": "Settings",
   "chat.local_offline": "Local Node Offline",
   "chat.startup_hint":
-    "Start your local Ollama and broker to enable fully offline AI mode",
+    "Place the local GGUF models to enable offline translation and semantic search",
   "chat.mode_basic": "Basic",
   "chat.mode_local": "Local",
   "bookmarks.title": "My Bookmarks",
@@ -70,8 +70,8 @@ export const EN: Record<string, string> = {
   "onboarding.step_complete": "You're All Set",
   "onboarding.yes": "Yes",
   "onboarding.no": "No",
-  "onboarding.ollama_q": "Do you have Ollama installed on your computer?",
-  "onboarding.recommend_local": "Local AI — offline, uses your local Ollama",
+  "onboarding.ollama_q": "Do you have the local GGUF model files ready?",
+  "onboarding.recommend_local": "Local models — offline, uses placed GGUF files",
   "onboarding.recommend_basic": "Basic Search — no AI, direct law search",
   "onboarding.feature_title": "What you can do",
   "onboarding.feature_search": "Search 6,000+ laws at your fingertips",
@@ -94,12 +94,12 @@ export const EN: Record<string, string> = {
   "onboarding.mode_select_desc": "Pick how you want to interact with German law. You can change this anytime in Settings.",
   "onboarding.config_title": "Configure {mode}",
   "onboarding.config_desc": "Set up your {mode} connection before getting started.",
-  "onboarding.config_local": "Connect to Ollama on your machine. The broker runs at the URL below, or Ollama directly on port 11434.",
-  "onboarding.config_basic": "No setup needed. Search all 6,000+ laws and read excerpts directly. Translations use Ollama.",
+  "onboarding.config_local": "Place the GGUF file on this device, then select it below.",
+  "onboarding.config_basic": "No setup needed. Search all 6,000+ laws and read excerpts directly. Translation requires a placed Hy-MT3 GGUF file.",
   "onboarding.local_model_label": "Model",
   "onboarding.local_status_checking": "Checking...",
   "onboarding.local_status_connected": "Connected",
-  "onboarding.local_status_offline": "Offline — ensure Ollama is running",
+  "onboarding.local_status_offline": "Offline — place the local GGUF model",
   "onboarding.summary_title": "Your Setup Summary",
   "onboarding.summary_desc": "You're ready to explore German law. Here's your configuration.",
   "onboarding.mode_local": "Local AI",
@@ -119,7 +119,7 @@ export const EN: Record<string, string> = {
     "Search 6,000+ laws and read excerpts directly. No AI \u2014 you interpret the results.",
   "home.mode_local": "Local AI",
   "home.mode_local_desc":
-    "Connect to Ollama on your machine. Fully offline, no data leaves your network.",
+    "Use models placed on this device. Fully offline, no data leaves your network.",
   "home.get_started": "Get Started",
 
   /* ── Search Bar strings ── */
@@ -229,7 +229,7 @@ export const EN: Record<string, string> = {
   "chat.limitation_basic":
     "Basic Search — searches laws and shows relevant excerpts. No AI analysis.",
   "chat.limitation_local":
-    "Local AI — only works when broker.py + Ollama are running on your machine.",
+    "Local models — works with GGUF files placed on this device.",
   "chat.conversations": "Conversations",
   "chat.new_conversation": "New Conversation",
   "chat.type_message": "Type your legal question...",

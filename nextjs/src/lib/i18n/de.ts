@@ -46,7 +46,7 @@ export const DE: Record<string, string> = {
   "chat.settings": "Einstellungen",
   "chat.local_offline": "Lokaler Node aus",
   "chat.startup_hint":
-    "Starten Sie Ihren lokalen Ollama und Broker, um den vollständig offlinem AI-Modus zu aktivieren",
+    "Platzieren Sie die lokalen GGUF-Modelle, um Übersetzung und semantische Suche offline zu aktivieren",
   "chat.mode_basic": "Grundlegend",
   "chat.mode_browser": "Browser",
   "chat.mode_cloud": "Cloud",
@@ -78,13 +78,13 @@ export const DE: Record<string, string> = {
   "onboarding.yes": "Ja",
   "onboarding.no": "Nein",
   "onboarding.browser_q": "Möchten Sie AI vollständig im Browser ausführen?",
-  "onboarding.ollama_q": "Haben Sie Ollama auf Ihrem Computer installiert?",
+  "onboarding.ollama_q": "Haben Sie die lokalen GGUF-Modelle bereits platziert?",
   "onboarding.recommend_cloud":
     "Cloud-AI — beste Qualität, bringen Sie euren eigenen Schlüssel mit",
   "onboarding.recommend_browser":
     "Browser-AI — vollständig privat, läuft im Browser (~1GB Download)",
   "onboarding.recommend_local":
-    "Lokale AI — offline, nutzt Ihren lokalen Ollama",
+    "Lokale Modelle — offline, nutzt Ihre platzierten GGUF-Dateien",
   "onboarding.recommend_basic":
     "Grundlegende Suche — kein AI, direkte Rechtssuche",
   "onboarding.feature_title": "Was Sie tun können",
@@ -106,7 +106,7 @@ export const DE: Record<string, string> = {
   "onboarding.skip_config": "Konfiguration überspringen",
   "onboarding.welcome_desc": "Willkommen beim German Law Vault. Richten Sie Ihren KI-Assistenten ein, um das Beste aus Ihrer juristischen Recherche herauszuholen.",
   "onboarding.mode_select_title": "Wählen Sie Ihren KI-Modus",
-  "onboarding.mode_select_desc": "Wählen Sie, wie die KI arbeiten soll — direkt in Ihrem Browser, über die Cloud mit Ihrem eigenen API-Schlüssel oder lokal über Ollama.",
+  "onboarding.mode_select_desc": "Wählen Sie Ihre Sprache und platzieren Sie optional lokale GGUF-Modelle.",
   "onboarding.config_title": "Konfiguration",
   "onboarding.config_desc": "Passen Sie Ihre KI-Einstellungen an Ihre Bedürfnisse an.",
   "onboarding.config_cloud": "Cloud-KI konfigurieren",
@@ -118,17 +118,17 @@ export const DE: Record<string, string> = {
   "onboarding.test_connection": "Verbindung testen",
   "onboarding.cloud_key_note": "Ihr Schlüssel wird verschlüsselt gespeichert und niemals weitergegeben.",
   "onboarding.local_broker_label": "Broker-URL",
-  "onboarding.local_model_label": "Ollama-Modell",
+  "onboarding.local_model_label": "Lokales Modell",
   "onboarding.local_status_checking": "Verbindung wird geprüft...",
   "onboarding.local_status_connected": "Verbunden",
-  "onboarding.local_status_offline": "Offline — Ollama läuft nicht",
+  "onboarding.local_status_offline": "Offline — lokales Modell nicht gefunden",
   "onboarding.summary_title": "Zusammenfassung",
   "onboarding.summary_desc": "Überprüfen Sie Ihre Auswahl, bevor Sie fortfahren.",
   "onboarding.mode_local": "Lokal",
   "onboarding.mode_cloud": "Cloud",
   "onboarding.mode_browser": "Browser",
   "onboarding.mode_basic": "Basis",
-  "onboarding.mode_local_detail": "Verbinden Sie sich mit Ollama auf Ihrem Rechner. Vollständig offline, keine Daten verlassen Ihr Netzwerk.",
+  "onboarding.mode_local_detail": "Platzieren Sie die GGUF-Datei auf diesem Rechner. Vollständig offline, keine Daten verlassen Ihr Netzwerk.",
   "onboarding.mode_cloud_detail": "Bringen Sie Ihren eigenen OpenAI/Anthropic-Schlüssel mit. Beste Qualität, schnellste Antwort.",
   "onboarding.mode_browser_detail": "Die KI läuft direkt in Ihrem Browser. Vollständig privat, ~1GB Download beim ersten Mal.",
   "onboarding.mode_basic_detail": "Durchsuchen Sie über 6.000 Gesetze ohne KI. Sie interpretieren die Ergebnisse selbst.",
@@ -157,7 +157,7 @@ export const DE: Record<string, string> = {
     "Bringen Sie Ihren eigenen OpenAI/Anthropic-Schlüssel mit. Beste Qualität, schnellste Antwort. Sie kontrollieren die Abrechnung.",
   "home.mode_local": "Lokale KI",
   "home.mode_local_desc":
-    "Verbinden Sie sich mit Ollama auf Ihrem Rechner über den lokalen Broker. Vollständig offline, keine Daten verlassen Ihr Netzwerk.",
+    "Wählen Sie die platzierte GGUF-Datei auf diesem Rechner. Vollständig offline, keine Daten verlassen Ihr Netzwerk.",
   "home.get_started": "Loslegen",
 
   /* ── Search Bar strings ── */
@@ -271,7 +271,7 @@ export const DE: Record<string, string> = {
   "chat.limitation_cloud":
     "Cloud-KI — nutzt Ihren eigenen API-Schlüssel. Abrechnung über Ihren Anbieter.",
   "chat.limitation_local":
-    "Lokale KI — funktioniert nur, wenn broker.py + Ollama auf Ihrem Rechner laufen.",
+    "Lokale Modelle — funktionieren mit manuell platzierten GGUF-Dateien auf diesem Rechner.",
   "chat.conversations": "Gespräche",
   "chat.new_conversation": "Neues Gespräch",
   "chat.type_message": "Geben Sie Ihre rechtliche Frage ein...",

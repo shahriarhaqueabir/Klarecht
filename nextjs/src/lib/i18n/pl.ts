@@ -47,7 +47,7 @@ export const PL: Record<string, string> = {
   "chat.settings": "Ustawienia",
   "chat.local_offline": "Lokalny węzeł offline",
   "chat.startup_hint":
-    "Zacznij swoją lokalną Ollama i broker, aby włączyć tryb pełnej pracy offline AI",
+    "Umieść lokalne modele GGUF, aby włączyć tłumaczenie i wyszukiwanie semantyczne offline",
   "chat.mode_basic": "Podstawowy",
   "chat.mode_browser": "Przeglądarka",
   "chat.mode_cloud": "Chmura",
@@ -79,7 +79,7 @@ export const PL: Record<string, string> = {
   "onboarding.no": "Nie",
   "onboarding.browser_q":
     "Czy chcesz, aby AI działał całkowicie w przeglądarce?",
-  "onboarding.ollama_q": "Masz Ollamę zainstalowaną na komputerze?",
+  "onboarding.ollama_q": "Czy masz gotowe pliki modeli GGUF?",
   "onboarding.recommend_cloud": "Chmurny AI — najlepsza jakość, własny klucz",
   "onboarding.recommend_browser":
     "Przeglądarkowy AI — całkowicie prywatny, działa w przeglądarce (~1GB pobieranie)",
@@ -109,7 +109,7 @@ export const PL: Record<string, string> = {
   "onboarding.config_title": "Konfiguruj {mode}",
   "onboarding.config_desc": "Skonfiguruj połączenie {mode} przed rozpoczęciem.",
   "onboarding.config_cloud": "Wprowadź klucz API OpenAI, Anthropic lub kompatybilny. Twój klucz jest szyfrowany i bezpiecznie przechowywany na naszym serwerze.",
-  "onboarding.config_local": "Połącz się z Ollamą na swoim komputerze. Broker działa pod podanym adresem URL, albo Ollama bezpośrednio na porcie 11434.",
+  "onboarding.config_local": "Umieść plik GGUF na tym urządzeniu, a następnie wybierz go poniżej.",
   "onboarding.config_browser": "AI przeglądarkowe uruchamia model Qwen3-0.6B (~570MB pobierania) całkowicie w przeglądarce przez Web Workers. W pełni prywatne — żadne dane nie opuszczają Twojego urządzenia.",
   "onboarding.config_basic": "Nie wymaga konfiguracji. Przeglądaj wszystkie 6000+ ustaw i czytaj fragmenty bezpośrednio. Tłumaczenia korzystają z tego samego modelu przeglądarkowego co AI w Przeglądarce.",
   "onboarding.api_key_placeholder": "sk-...",
@@ -120,7 +120,7 @@ export const PL: Record<string, string> = {
   "onboarding.local_model_label": "Model",
   "onboarding.local_status_checking": "Sprawdzanie...",
   "onboarding.local_status_connected": "Połączono",
-  "onboarding.local_status_offline": "Offline — upewnij się, że Ollama jest uruchomiona",
+  "onboarding.local_status_offline": "Offline — umieść lokalny model GGUF",
   "onboarding.summary_title": "Podsumowanie konfiguracji",
   "onboarding.summary_desc": "Jesteś gotowy do eksploracji niemieckiego prawa. Oto Twoja konfiguracja.",
   "onboarding.mode_local": "Lokalne AI",
@@ -152,7 +152,7 @@ export const PL: Record<string, string> = {
     "Użyj własnego klucza OpenAI/Anthropic. Najlepsza jakość, najszybsza odpowiedź. Ty kontrolujesz koszty.",
   "home.mode_local": "Lokalne AI",
   "home.mode_local_desc":
-    "Połącz się z Ollama na swoim komputerze przez lokalny broker. Całkowicie offline, żadne dane nie opuszczają Twojej sieci.",
+    "Używaj modeli umieszczonych na tym urządzeniu. Całkowicie offline, żadne dane nie opuszczają Twojej sieci.",
   "home.get_started": "Rozpocznij",
 
   /* ── Search Bar strings ── */
@@ -265,7 +265,7 @@ export const PL: Record<string, string> = {
   "chat.limitation_cloud":
     "AI w chmurze — używa Twojego własnego klucza API. Płatność według taryfy dostawcy.",
   "chat.limitation_local":
-    "Lokalne AI — działa tylko gdy broker.py i Ollama są uruchomione na Twoim komputerze.",
+    "Lokalne modele — działają z plikami GGUF umieszczonymi na tym urządzeniu.",
   "chat.conversations": "Konwersacje",
   "chat.new_conversation": "Nowa konwersacja",
   "chat.type_message": "Wpisz swoje pytanie prawne...",

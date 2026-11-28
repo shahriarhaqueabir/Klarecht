@@ -77,13 +77,13 @@ export const RU: Record<string, string> = {
   "onboarding.no": "Нет",
   "onboarding.browser_q":
     "Хотите ли вы, чтобы AI полностью запускался в вашем браузере?",
-  "onboarding.ollama_q": "Установлен ли у вас Ollama на компьютере?",
+  "onboarding.ollama_q": "Готовы ли файлы локальных моделей GGUF?",
   "onboarding.recommend_cloud":
     "Клубный AI — лучшее качество, приведите свой ключ",
   "onboarding.recommend_browser":
     "Веб-браузерный AI — полностью конфиденциальный, запускается в браузере (~1GB скачивание)",
   "onboarding.recommend_local":
-    "Локальный AI — оффлайн, использует ваш локальный Ollama",
+    "Локальные модели — офлайн, используют размещенные файлы GGUF",
   "onboarding.recommend_basic": "Базовый Поиск — без AI, прямой поиск законов",
   "onboarding.feature_title": "Что вы можете сделать",
   "onboarding.feature_search": "Поиск более 6000 законов на своем пальце",
@@ -107,7 +107,7 @@ export const RU: Record<string, string> = {
   "onboarding.config_title": "Настройка {mode}",
   "onboarding.config_desc": "Настройте подключение {mode} перед началом работы.",
   "onboarding.config_cloud": "Введите свой ключ API OpenAI, Anthropic или совместимый. Ваш ключ шифруется и хранится на нашем сервере.",
-  "onboarding.config_local": "Подключитесь к Ollama на вашем компьютере. Брокер работает по указанному URL, или напрямую к Ollama на порту 11434.",
+  "onboarding.config_local": "Разместите файл GGUF на этом устройстве, затем выберите его ниже.",
   "onboarding.config_browser": "Браузерный AI запускает модель Qwen3-0.6B (~570 МБ загрузка) полностью в вашем браузере через Web Workers. Полностью конфиденциально — данные не покидают ваше устройство.",
   "onboarding.config_basic": "Настройка не требуется. Ищите среди 6000+ законов и читайте отрывки напрямую. Переводы используют ту же браузерную модель, что и Браузерный AI.",
   "onboarding.api_key_placeholder": "sk-...",
@@ -118,7 +118,7 @@ export const RU: Record<string, string> = {
   "onboarding.local_model_label": "Модель",
   "onboarding.local_status_checking": "Проверка...",
   "onboarding.local_status_connected": "Подключено",
-  "onboarding.local_status_offline": "Офлайн — убедитесь, что Ollama запущен",
+  "onboarding.local_status_offline": "Офлайн — разместите локальную модель GGUF",
   "onboarding.summary_title": "Сводка настроек",
   "onboarding.summary_desc": "Вы готовы к изучению немецкого права. Вот ваша конфигурация.",
   "onboarding.mode_local": "Локальный AI",
@@ -151,7 +151,7 @@ export const RU: Record<string, string> = {
     "Используйте свой собственный ключ OpenAI/Anthropic. Лучшее качество, быстрый ответ. Вы сами контролируете расходы.",
   "home.mode_local": "Локальный ИИ",
   "home.mode_local_desc":
-    "Подключайтесь к Ollama на вашем компьютере через локальный брокер. Полностью офлайн, данные не покидают вашу сеть.",
+    "Используйте модели, размещенные на этом устройстве. Полностью офлайн, данные не покидают вашу сеть.",
   "home.get_started": "Начать работу",
 
   /* ── Search Bar strings ── */
@@ -265,7 +265,7 @@ export const RU: Record<string, string> = {
   "chat.limitation_cloud":
     "Облачный AI — использует ваш собственный ключ API. Оплата осуществляется вашим провайдером.",
   "chat.limitation_local":
-    "Локальный AI — работает только когда broker.py и Ollama запущены на вашем компьютере.",
+    "Локальные модели — работают с файлами GGUF, размещенными на этом устройстве.",
   "chat.conversations": "Диалоги",
   "chat.new_conversation": "Новый диалог",
   "chat.type_message": "Введите ваш юридический вопрос...",

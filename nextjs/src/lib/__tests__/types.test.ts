@@ -23,7 +23,7 @@ describe("MODE_LABELS", () => {
   });
 
   it("local mode has correct label", () => {
-    expect(MODE_LABELS.local.label).toBe("Local AI");
+    expect(MODE_LABELS.local.label).toBe("Local Models");
   });
 
   it("basic mode has correct label", () => {
