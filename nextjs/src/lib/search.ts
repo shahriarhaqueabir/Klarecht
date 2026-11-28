@@ -9,6 +9,9 @@ export interface NormSearchResult {
   rank: number;
   score?: number; // Combined FTS + vector score
   cluster?: string;
+  textWeight?: number;
+  vectorWeight?: number;
+  expandedTerms?: string[];
 }
 
 export interface LawSearchResult {
@@ -31,6 +34,73 @@ export interface SearchOptions {
   cluster?: boolean;
 }
 
+export const SEMANTIC_DISABLED_NOTE = "install nomic-embed GGUF to enable";
+
+const TEXT_WEIGHT = 0.6;
+const VECTOR_WEIGHT = 0.4;
+
+export function semanticAvailability(embeddingModelPresent: boolean): {
+  enabled: boolean;
+  note: string | null;
+} {
+  return embeddingModelPresent
+    ? { enabled: true, note: null }
+    : { enabled: false, note: SEMANTIC_DISABLED_NOTE };
+}
+
+export function countNorms(): string {
+  return `
+    SELECT COUNT(*) AS c FROM norms_fts fts
+    JOIN norms n ON n.id = fts.rowid
+    JOIN laws l ON l.key = n.law_key
+    WHERE norms_fts MATCH ?
+  `;
+}
+
+export function countNormsMatching(
+  db: Database.Database,
+  query: string,
+  category: string | null,
+  lawKey: string | null,
+): number {
+  const trimmed = query.trim();
+  if (!trimmed) return 0;
+
+  const filters: string[] = [];
+  const filterParams: string[] = [];
+  if (category) {
+    filters.push("l.category = ?");
+    filterParams.push(category);
+  }
+  if (lawKey) {
+    filters.push("n.law_key = ?");
+    filterParams.push(lawKey);
+  }
+  const extra = filters.map((clause) => `AND ${clause}`).join(" ");
+
+  try {
+    const row = db
+      .prepare(`${countNorms()} ${extra}`)
+      .get(trimmed, ...filterParams) as { c: number };
+    return row.c;
+  } catch {
+    const likeSql = `
+      SELECT COUNT(*) AS c FROM norms n
+      JOIN laws l ON l.key = n.law_key
+      WHERE (n.content LIKE ? OR n.title LIKE ? OR n.norm_id LIKE ?) ${extra}
+    `;
+    const row = db
+      .prepare(likeSql)
+      .get(
+        `%${trimmed}%`,
+        `%${trimmed}%`,
+        `%${trimmed}%`,
+        ...filterParams,
+      ) as { c: number };
+    return row.c;
+  }
+}
+
 /**
  * Search norms using FTS5 trigram tokenizer with sorting and clustering.
  */
@@ -45,6 +115,27 @@ export function searchNorms(
 
   let results: NormSearchResult[] = [];
 
+  const ftsClauses = ["norms_fts MATCH ?"];
+  const ftsParams: string[] = [trimmed];
+  const likeClauses = ["(n.content LIKE ? OR n.title LIKE ? OR n.norm_id LIKE ?)"];
+  const likeParams: string[] = [
+    `%${trimmed}%`,
+    `%${trimmed}%`,
+    `%${trimmed}%`,
+  ];
+  if (category) {
+    ftsClauses.push("l.category = ?");
+    likeClauses.push("l.category = ?");
+    ftsParams.push(category);
+    likeParams.push(category);
+  }
+  if (lawKey) {
+    ftsClauses.push("n.law_key = ?");
+    likeClauses.push("n.law_key = ?");
+    ftsParams.push(lawKey);
+    likeParams.push(lawKey);
+  }
+
   // For queries >= 3 chars, use FTS5 trigram
   if (trimmed.length >= 3) {
     try {
@@ -53,11 +144,16 @@ export function searchNorms(
                rank AS rank
         FROM norms_fts fts
         JOIN norms n ON n.id = fts.rowid
-        WHERE norms_fts MATCH ?
+        JOIN laws l ON l.key = n.law_key
+        WHERE ${ftsClauses.join(" AND ")}
         ORDER BY rank
         LIMIT ? OFFSET ?
       `);
-      results = stmt.all(trimmed, limit + offset, offset) as NormSearchResult[];
+      results = stmt.all(
+        ...ftsParams,
+        limit + offset,
+        offset,
+      ) as NormSearchResult[];
     } catch {
       // FTS query syntax error — fall through to LIKE
     }
@@ -66,35 +162,17 @@ export function searchNorms(
   // Fallback: LIKE search (handles short queries and FTS failures)
   if (results.length === 0) {
     const likeStmt = db.prepare(`
-      SELECT id, law_key, norm_id, title, content, 0 AS rank
-      FROM norms
-      WHERE content LIKE ? OR title LIKE ? OR norm_id LIKE ?
+      SELECT n.id, n.law_key, n.norm_id, n.title, n.content, 0 AS rank
+      FROM norms n
+      JOIN laws l ON l.key = n.law_key
+      WHERE ${likeClauses.join(" AND ")}
       LIMIT ? OFFSET ?
     `);
     results = likeStmt.all(
-      `%${trimmed}%`,
-      `%${trimmed}%`,
-      `%${trimmed}%`,
+      ...likeParams,
       limit + offset,
       offset,
     ) as NormSearchResult[];
-  }
-
-  // Filter by category (join with laws)
-  if (category) {
-    const lawKeysInCategory = new Set(
-      (
-        db
-          .prepare("SELECT key FROM laws WHERE category = ?")
-          .all(category) as { key: string }[]
-      ).map((r) => r.key),
-    );
-    results = results.filter((r) => lawKeysInCategory.has(r.law_key));
-  }
-
-  // Filter by specific law key
-  if (lawKey) {
-    results = results.filter((r) => r.law_key === lawKey);
   }
 
   // Sort
@@ -225,37 +303,41 @@ export function searchNormsByVector(
   queryEmbedding: number[],
   limit: number = 20,
   minSimilarity: number = 0.3,
+  candidateIds?: number[],
 ): NormSearchResult[] {
   if (!queryEmbedding || queryEmbedding.length === 0) return [];
 
-  const rows = db
-    .prepare(
-      "SELECT ne.norm_id, n.id, n.law_key, n.norm_id, n.title, n.content FROM norm_embeddings ne JOIN norms n ON n.id = ne.norm_id",
-    )
-    .all() as (NormSearchResult & { embedding: Buffer })[];
-
-  // We need to read embeddings separately
-  const embedRows = db
-    .prepare("SELECT norm_id, embedding FROM norm_embeddings")
-    .all() as { norm_id: number; embedding: Buffer }[];
-
-  const embedMap = new Map<number, number[]>();
-  for (const row of embedRows) {
-    const vec = new Float32Array(
-      row.embedding.buffer,
-      row.embedding.byteOffset,
-      row.embedding.byteLength / 4,
-    );
-    embedMap.set(row.norm_id, Array.from(vec));
-  }
+  const candidates = candidateIds?.length
+    ? [...new Set(candidateIds)].slice(0, Math.max(1, limit))
+    : null;
+  const placeholders = candidates ? candidates.map(() => "?").join(", ") : "";
+  const sql = `
+    SELECT ne.norm_id, n.id, n.law_key, n.norm_id, n.title, n.content, ne.embedding
+    FROM norm_embeddings ne
+    JOIN norms n ON n.id = ne.norm_id
+    ${candidates ? `WHERE ne.norm_id IN (${placeholders})` : ""}
+    LIMIT ?
+  `;
+  const params = candidates
+    ? [...candidates, Math.max(1, limit * 2)]
+    : [Math.max(1, limit * 2)];
+  const rows = db.prepare(sql).all(...params) as (NormSearchResult & {
+    embedding: Buffer;
+  })[];
 
   const scored: (NormSearchResult & { similarity: number })[] = [];
   for (const row of rows) {
-    const vec = embedMap.get(row.id);
-    if (!vec) continue;
+    const vec = Array.from(
+      new Float32Array(
+        row.embedding.buffer,
+        row.embedding.byteOffset,
+        row.embedding.byteLength / 4,
+      ),
+    );
     const sim = cosineSimilarity(queryEmbedding, vec);
     if (sim >= minSimilarity) {
-      scored.push({ ...row, rank: 0, score: sim, similarity: sim });
+      const { embedding: _embedding, ...result } = row;
+      scored.push({ ...result, rank: 0, score: sim, similarity: sim });
     }
   }
 
@@ -275,57 +357,59 @@ export function hybridSearch(
 ): NormSearchResult[] {
   const { limit = 20, offset = 0, sort = "relevance", category, lawKey, cluster } =
     options;
+  const candidateLimit = Math.max(1, limit + offset);
+  const expandedTerms = extractLawKeys(query);
 
-  // Get FTS results
-  const ftsResults = searchNorms(db, { query, limit: limit * 2, offset: 0, sort, category, lawKey, cluster });
+  // Get FTS results. Filters are already applied in SQL before the limit.
+  const ftsResults = searchNorms(db, {
+    query,
+    limit: candidateLimit,
+    offset: 0,
+    sort,
+    category,
+    lawKey,
+    cluster,
+  });
 
-  // Get vector results if embedding is available
+  // Vector scoring is bounded to the same candidate set; no full-table scan.
   let vectorResults: NormSearchResult[] = [];
   if (queryEmbedding && queryEmbedding.length > 0) {
-    vectorResults = searchNormsByVector(db, queryEmbedding, limit * 2);
+    vectorResults = searchNormsByVector(
+      db,
+      queryEmbedding,
+      candidateLimit,
+      0.3,
+      ftsResults.map((r) => r.id),
+    );
   }
 
-  // Merge and deduplicate
+  // Merge and deduplicate, with labelled fusion weights.
   const seen = new Set<number>();
   const merged: NormSearchResult[] = [];
+  const metadata = {
+    textWeight: TEXT_WEIGHT,
+    vectorWeight: VECTOR_WEIGHT,
+    expandedTerms,
+  };
 
-  // FTS results get a base score
   for (const r of ftsResults) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
-    merged.push({ ...r, score: 0.6 }); // FTS weight: 0.6
+    merged.push({ ...r, ...metadata, score: TEXT_WEIGHT });
   }
 
-  // Vector results get added/boosted
   for (const r of vectorResults) {
     if (seen.has(r.id)) {
-      // Boost existing result
       const existing = merged.find((m) => m.id === r.id);
-      if (existing) {
-        existing.score = (existing.score || 0) + 0.4; // Vector weight: 0.4
-      }
-    } else {
-      seen.add(r.id);
-      merged.push({ ...r, score: 0.4 });
+      if (existing) existing.score = (existing.score || 0) + VECTOR_WEIGHT;
+      continue;
     }
+    seen.add(r.id);
+    merged.push({ ...r, ...metadata, score: VECTOR_WEIGHT });
   }
 
-  // Sort by combined score
   merged.sort((a, b) => (b.score || 0) - (a.score || 0));
-
-  // Apply filters
-  let filtered = merged;
-  if (category) {
-    const lawKeysInCategory = new Set(
-      (db.prepare("SELECT key FROM laws WHERE category = ?").all(category) as { key: string }[]).map((r) => r.key),
-    );
-    filtered = filtered.filter((r) => lawKeysInCategory.has(r.law_key));
-  }
-  if (lawKey) {
-    filtered = filtered.filter((r) => r.law_key === lawKey);
-  }
-
-  return filtered.slice(offset, offset + limit);
+  return merged.slice(offset, offset + limit);
 }
 
 export function getCategories(db: Database.Database): string[] {

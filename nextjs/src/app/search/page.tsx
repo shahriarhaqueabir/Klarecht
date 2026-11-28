@@ -13,6 +13,7 @@ function SearchResults() {
   const searchParams = useSearchParams();
   const query = searchParams.get("q") || "";
   const category = searchParams.get("category") || "";
+  const semantic = searchParams.get("semantic") === "true";
   const { t, language } = useLanguage();
   const fetchIdRef = useRef(0);
 
@@ -41,7 +42,7 @@ function SearchResults() {
       setLoading(true);
       setError(null);
       try {
-        const url = `/api/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&lang=${language || "en"}`;
+        const url = `/api/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&lang=${language || "en"}&semantic=${semantic}`;
         const res = await fetch(url);
         // Ignore stale responses from previous fetches
         if (fetchId !== fetchIdRef.current) return;
@@ -60,12 +61,12 @@ function SearchResults() {
     };
 
     fetchResults();
-  }, [query, category]);
+  }, [query, category, semantic]);
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-20">
       <div className="mb-20">
-        <SearchBar initialValue={query} />
+        <SearchBar initialValue={query} initialSemantic={semantic} />
       </div>
 
       {loading ? (

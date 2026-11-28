@@ -1,13 +1,19 @@
+import fs from "fs";
 import { NextRequest, NextResponse } from "next/server";
 import { createDb, closeDb } from "@/lib/db";
+import { loadConfig } from "@/lib/model-manager";
+import { embedWithLlm } from "@/lib/llm";
 import {
   searchLaws,
   searchNorms,
   hybridSearch,
   extractLawKeys,
   getCategories,
+  countNormsMatching,
+  semanticAvailability,
   type SortMode,
   type LawSearchResult,
+  type NormSearchResult,
 } from "@/lib/search";
 
 export async function GET(req: NextRequest) {
@@ -17,17 +23,29 @@ export async function GET(req: NextRequest) {
   const lawKey = searchParams.get("lawKey");
   const sort = (searchParams.get("sort") || "relevance") as SortMode;
   const cluster = searchParams.get("cluster") === "true";
-  const hybrid = searchParams.get("hybrid") === "true";
+  const semantic = searchParams.get("semantic") === "true";
   const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
   const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20", 10)));
   const offset = (page - 1) * limit;
+
+  const config = loadConfig();
+  const embedAvailable = Boolean(
+    config.embedModelPath && fs.existsSync(config.embedModelPath),
+  );
+  const availability = semanticAvailability(embedAvailable);
+  const semanticState = (active: boolean, note: string | null) => ({
+    requested: semantic,
+    active,
+    available: availability.enabled,
+    note,
+  });
 
   // Categories endpoint
   if (searchParams.get("categories") === "true") {
     const db = createDb();
     try {
       const categories = getCategories(db);
-      return NextResponse.json({ categories });
+      return NextResponse.json({ categories, semantic: semanticState(false, null) });
     } finally {
       closeDb(db);
     }
@@ -43,6 +61,7 @@ export async function GET(req: NextRequest) {
       page,
       limit,
       total: 0,
+      semantic: semanticState(false, semantic && !availability.enabled ? availability.note : null),
     });
   }
 
@@ -52,7 +71,9 @@ export async function GET(req: NextRequest) {
 
     // Category-only browsing: no text query, just return laws in that category
     let laws: LawSearchResult[];
-    let norms: ReturnType<typeof searchNorms>;
+    let norms: NormSearchResult[];
+    let semanticActive = false;
+    let semanticNote: string | null = null;
     if (!q.trim() && category) {
       const rows = db
         .prepare("SELECT key, title, title_en, category FROM laws WHERE category = ? ORDER BY key ASC LIMIT ? OFFSET ?")
@@ -67,28 +88,43 @@ export async function GET(req: NextRequest) {
       norms = [];
     } else {
       laws = searchLaws(db, q || "", limit, sort);
-      norms = searchNorms(db, {
-        query: q || "",
+      const normOptions = {
+        query: q,
         limit,
         offset,
         sort,
         category: category || null,
         lawKey: lawKey || null,
         cluster,
-      });
+      };
+
+      if (semantic && !availability.enabled) {
+        semanticNote = availability.note;
+      }
+
+      if (semantic && availability.enabled) {
+        try {
+          const embedding = await embedWithLlm(q.trim());
+          if (embedding.length === 0) throw new Error("empty query embedding");
+          norms = hybridSearch(db, q, embedding, normOptions);
+          semanticActive = true;
+        } catch {
+          semanticNote = "semantic embedding unavailable";
+          norms = searchNorms(db, normOptions);
+        }
+      } else {
+        norms = searchNorms(db, normOptions);
+      }
     }
 
     const filteredLaws = category && q.trim()
       ? laws.filter((l) => l.category === category)
       : laws;
 
-    // Get total count for pagination
+    // Count with the same predicate as the result query.
     let total = 0;
     if (q.trim()) {
-      const totalStmt = db.prepare(
-        "SELECT COUNT(*) as c FROM norms WHERE content LIKE ? OR title LIKE ?",
-      );
-      total = (totalStmt.get(`%${q}%`, `%${q}%`) as { c: number }).c;
+      total = countNormsMatching(db, q, category || null, lawKey || null);
     } else if (category) {
       const totalStmt = db.prepare(
         "SELECT COUNT(*) as c FROM laws WHERE category = ?",
@@ -108,6 +144,7 @@ export async function GET(req: NextRequest) {
       limit,
       total,
       hasMore: offset + norms.length < total,
+      semantic: semanticState(semanticActive, semanticNote),
     });
   } finally {
     closeDb(db);

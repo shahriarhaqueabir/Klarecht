@@ -88,7 +88,10 @@ describe("search MVP contracts", () => {
         INSERT INTO norms (law_key, norm_id, title, content) VALUES
           ('BGB', '§ 535', 'Mietvertrag', 'Miete und Mietvertrag');
       `);
-      const results = hybridSearch(db, "Miete", null, { limit: 10 });
+      const results = hybridSearch(db, "Miete", null, {
+        query: "Miete",
+        limit: 10,
+      });
       expect(results.length).toBeGreaterThan(0);
       expect(results[0].textWeight).toBe(0.6);
       expect(results[0].vectorWeight).toBe(0.4);

@@ -1,18 +1,40 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Brain, Loader2, FileText } from "lucide-react";
 import { useLanguage } from "../hooks/useLanguage";
 
 export default function SearchBar({
   initialValue = "",
+  initialSemantic = false,
 }: {
   initialValue?: string;
+  initialSemantic?: boolean;
 }) {
   const [query, setQuery] = useState(initialValue);
   const [submitting, setSubmitting] = useState(false);
   const [mode, setMode] = useState<"search" | "chat">("search");
+  const [semantic, setSemantic] = useState(initialSemantic);
+  const [semanticAvailable, setSemanticAvailable] = useState<boolean | null>(null);
   const router = useRouter();
   const { t } = useLanguage();
+
+  useEffect(() => {
+    let active = true;
+    const checkAvailability = async () => {
+      try {
+        const res = await fetch("/api/search?semantic=true");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active) setSemanticAvailable(data?.semantic?.available === true);
+      } catch {
+        // Availability stays unknown until the next mount.
+      }
+    };
+    void checkAvailability();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSearch = useCallback(
     (e: React.FormEvent, forceMode?: "search" | "chat") => {
@@ -25,10 +47,11 @@ export default function SearchBar({
       if (activeMode === "chat") {
         router.push(`/chat?q=${encodeURIComponent(query.trim())}`);
       } else {
-        router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+        const semanticParam = semantic ? "&semantic=true" : "";
+        router.push(`/search?q=${encodeURIComponent(query.trim())}${semanticParam}`);
       }
     },
-    [query, router, submitting, mode],
+    [query, router, submitting, mode, semantic],
   );
 
   return (
@@ -60,6 +83,25 @@ export default function SearchBar({
           </button>
         </div>
       </div>
+
+      <div className="flex justify-center -mb-3">
+        <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-400 cursor-pointer">
+          <input
+            type="checkbox"
+            aria-label="Semantic search (vector)"
+            checked={semantic}
+            onChange={(e) => setSemantic(e.target.checked)}
+            className="accent-accent-gold"
+          />
+          Semantic search (vector)
+        </label>
+      </div>
+
+      {semantic && semanticAvailable === false && (
+        <p role="status" className="text-xs text-zinc-500 font-medium text-center">
+          install nomic-embed GGUF to enable
+        </p>
+      )}
 
       <form onSubmit={(e) => handleSearch(e)} className="group w-full">
         <div className="relative">
