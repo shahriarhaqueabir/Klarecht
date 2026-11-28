@@ -33,6 +33,7 @@ let embedModel: any = null;
 let embedContext: any = null;
 let translateModel: any = null;
 let translateContext: any = null;
+let translateSequence: any = null;
 let translateSession: any = null;
 
 let modelLoadPromise: Promise<void> | null = null;
@@ -137,6 +138,7 @@ async function unloadIfIdle(): Promise<void> {
     chatModel = null;
   }
   if (translateSession) translateSession = null;
+  translateSequence = null;
   if (translateContext) {
     await translateContext.dispose();
     translateContext = null;
@@ -305,9 +307,11 @@ async function loadTranslateModel(): Promise<void> {
   const llama = await ensureLlama();
   translateModel = await llama.loadModel({ modelPath: config.translateModelPath });
   translateContext = await translateModel.createContext({ contextSize: 2048 });
+  // A context has one allocatable sequence; reuse it for every translation.
+  translateSequence = translateContext.getSequence();
   const mod = await getNodeLlamaCpp();
   translateSession = new mod.LlamaChatSession({
-    contextSequence: translateContext.getSequence(),
+    contextSequence: translateSequence,
   });
 }
 
@@ -323,11 +327,13 @@ export async function translateWithLocalModel(
   await loadTranslateModel();
   if (!translateContext) throw new Error("Translation context not initialized");
 
-  // A fresh chat session uses the context sequence sequentially, so prior
-  // legal text cannot leak into the next translation.
+  if (!translateSequence) throw new Error("Translation sequence not initialized");
+
+  // A fresh chat session reuses the single context sequence sequentially, so
+  // prior legal text cannot leak into the next translation.
   const mod = await getNodeLlamaCpp();
   translateSession = new mod.LlamaChatSession({
-    contextSequence: translateContext.getSequence(),
+    contextSequence: translateSequence,
   });
 
   const prompt = buildTranslationPrompt(text, targetLanguage);
@@ -353,6 +359,7 @@ export async function disposeLlm(): Promise<void> {
     chatModel = null;
   }
   if (translateSession) translateSession = null;
+  translateSequence = null;
   if (translateContext) {
     await translateContext.dispose();
     translateContext = null;
