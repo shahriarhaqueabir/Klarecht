@@ -7,6 +7,14 @@ vi.mock("@/lib/search", () => ({
   extractLawKeys: vi.fn(() => []),
   getCategories: vi.fn(() => []),
   countNormsMatching: vi.fn(() => 7),
+  semanticAvailability: vi.fn((available: boolean) => ({
+    enabled: available,
+    note: available ? null : "install nomic-embed GGUF to enable",
+  })),
+}));
+
+vi.mock("@/lib/llm", () => ({
+  embedWithLlm: vi.fn(async () => [1, 0, 0]),
 }));
 
 // The route gates semantic search on the embedding GGUF being present.

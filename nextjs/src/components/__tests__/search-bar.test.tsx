@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockPush = vi.fn();
+const mockFetch = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: vi.fn() }),
 }));
@@ -11,6 +12,12 @@ import SearchBar from "../search-bar";
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockFetch.mockReset();
+  mockFetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({ semantic: { available: false } }),
+  } as never);
+  vi.stubGlobal("fetch", mockFetch);
 });
 
 describe("SearchBar", () => {
@@ -76,5 +83,44 @@ describe("SearchBar", () => {
     render(<SearchBar initialValue="StGB" />);
     const input = screen.getByLabelText(/Search laws/i);
     expect(input).toHaveValue("StGB");
+  });
+
+  it("renders a visible semantic search toggle", () => {
+    render(<SearchBar />);
+    expect(screen.getByLabelText("Semantic search (vector)")).toBeInTheDocument();
+  });
+
+  it("shows the exact disabled note when semantic search is on without the embedding GGUF", async () => {
+    const user = userEvent.setup();
+    render(<SearchBar />);
+    await user.click(screen.getByLabelText("Semantic search (vector)"));
+    expect(screen.getByText("install nomic-embed GGUF to enable")).toBeInTheDocument();
+  });
+
+  it("does not show the disabled note when the embedding GGUF is available", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ semantic: { available: true } }),
+    } as never);
+    const user = userEvent.setup();
+    render(<SearchBar />);
+    await user.click(screen.getByLabelText("Semantic search (vector)"));
+    expect(screen.queryByText("install nomic-embed GGUF to enable")).toBeNull();
+  });
+
+  it("adds semantic=true to the search URL when the toggle is on", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ semantic: { available: true } }),
+    } as never);
+    const user = userEvent.setup();
+    render(<SearchBar />);
+    await user.click(screen.getByLabelText("Semantic search (vector)"));
+    const input = screen.getByLabelText(/Search laws/i);
+    await user.type(input, "Mietrecht");
+    await user.type(input, "{Enter}");
+    expect(mockPush).toHaveBeenCalledWith(
+      "/search?q=" + encodeURIComponent("Mietrecht") + "&semantic=true",
+    );
   });
 });
