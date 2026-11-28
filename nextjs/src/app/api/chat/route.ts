@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { chat, checkHealth } from "@/lib/ai-provider";
 import { searchNorms, extractLawKeys } from "@/lib/search";
 import { createDb, closeDb } from "@/lib/db";
+import { gateApiFeature } from "@/lib/mvp-route";
 
 export async function POST(req: NextRequest) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   // Rate limiting
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const { checkRateLimit, getRateLimitHeaders } = await import("@/lib/rate-limiter");

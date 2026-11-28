@@ -4,6 +4,7 @@ import { createDb, closeDb } from "../../../lib/db";
 import { sanitizeErrorMessage } from "../../../lib/sanitize";
 import { translate } from "../../../lib/ai-provider";
 import { LANGUAGE_NAMES, type AppLanguage } from "../../../lib/types";
+import { gateApiFeature } from "@/lib/mvp-route";
 
 const ExplainBodySchema = z.object({
   normId: z.string().min(1).max(100),
@@ -39,6 +40,9 @@ function extractTranslation(raw: unknown): string {
 }
 
 export async function POST(req: NextRequest) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   try {
     const body = await req.json();
     const parsed = ExplainBodySchema.safeParse(body);

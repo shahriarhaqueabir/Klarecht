@@ -22,6 +22,8 @@ import { ChatMode, CitedLaw } from "../../lib/types";
 import { useLanguage } from "../../hooks/useLanguage";
 
 import { useChatStrategy } from "../../hooks/useChatStrategy";
+import { notFound } from "next/navigation";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 interface Message {
   role: "user" | "assistant";
@@ -353,6 +355,8 @@ function ChatContent() {
 }
 
 export default function ChatPage() {
+  if (!isMvpFeatureEnabled("chat")) notFound();
+
   return (
     <Suspense
       fallback={

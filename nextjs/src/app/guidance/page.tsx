@@ -28,10 +28,14 @@ import { useChat } from "../../components/chat-context";
 import { FeatureGate } from "../../components/feature-gate";
 import { useCapabilities } from "../../hooks/useCapabilities";
 import { SystemStatus } from "../../components/system-status";
+import { notFound } from "next/navigation";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 // ── Page Component ─────────────────────────────────────────────────────────
 
 export default function GuidancePage() {
+  if (!isMvpFeatureEnabled("guidance")) notFound();
+
   const [situation, setSituation] = useState("");
   const { language, t } = useLanguage();
   const user = null;

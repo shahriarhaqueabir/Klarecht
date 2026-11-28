@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createDb, closeDb } from "@/lib/db";
-import { translate } from "@/lib/ai-provider";
+import { translateWithLocalModel } from "@/lib/llm";
+import { translationCacheKey } from "@/lib/translation-cache";
+import { TRANSLATION_MODEL_ID } from "@/lib/model-constants";
 
 const BatchTranslateSchema = z.object({
   texts: z.array(z.string().min(1).max(5000)).min(1).max(50),
@@ -36,14 +38,19 @@ export async function POST(req: NextRequest) {
     const db = createDb();
     const translations: string[] = [];
     const cached: boolean[] = [];
-    let ollamaAvailable = true;
+    let source = "node-llama-cpp";
+    let available = true;
 
     try {
       const langName = LANG_NAMES[targetLang] || targetLang;
 
       for (const text of texts) {
-        // Check cache first
-        const cacheKey = `${sourceLang}:${text.substring(0, 200)}`;
+        const cacheKey = translationCacheKey({
+          text,
+          sourceLang,
+          targetLang,
+          modelId: TRANSLATION_MODEL_ID,
+        });
         const cachedRow = db
           .prepare(
             "SELECT translation FROM translations_cache WHERE source_text = ? AND target_lang = ?",
@@ -56,37 +63,28 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
-        // Translate via Ollama
-        if (ollamaAvailable) {
+        try {
+          const translation = await translateWithLocalModel(text, langName);
+          if (!translation) throw new Error("empty translation");
+          translations.push(translation);
+          cached.push(false);
           try {
-            const translation = await translate(text, langName);
-            if (translation) {
-              translations.push(translation);
-              cached.push(false);
-              // Cache it
-              try {
-                db.prepare(
-                  "INSERT OR REPLACE INTO translations_cache (source_text, target_lang, translation) VALUES (?, ?, ?)",
-                ).run(cacheKey, targetLang, translation);
-              } catch {}
-              continue;
-            }
+            db.prepare(
+              "INSERT OR REPLACE INTO translations_cache (source_text, target_lang, translation) VALUES (?, ?, ?)",
+            ).run(cacheKey, targetLang, translation);
           } catch {
-            ollamaAvailable = false;
+            // Cache write failure is non-critical.
           }
+        } catch {
+          // Never return a partial translation; keep the original text.
+          translations.push(text);
+          cached.push(false);
+          source = "unavailable";
+          available = false;
         }
-
-        // Fallback
-        translations.push(text);
-        cached.push(false);
       }
 
-      return NextResponse.json({
-        translations,
-        cached,
-        source: ollamaAvailable ? "ollama" : "mixed",
-        available: ollamaAvailable,
-      });
+      return NextResponse.json({ translations, cached, source, available });
     } finally {
       closeDb(db);
     }

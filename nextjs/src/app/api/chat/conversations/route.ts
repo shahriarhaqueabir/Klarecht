@@ -3,12 +3,16 @@ import { z } from "zod";
 import { createDb, closeDb } from "../../../../lib/db";
 import { errorResponse } from "../../../../lib/api-utils";
 import { sanitizeErrorMessage } from "../../../../lib/sanitize";
+import { gateApiFeature, unusedRouteGuard } from "@/lib/mvp-route";
 
 const CreateConversationSchema = z.object({
   title: z.string().min(1).max(200).optional().default("New Inquiry"),
 });
 
 export async function POST(req: NextRequest) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   const db = createDb();
   try {
     const body = await req.json();
@@ -32,6 +36,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
+  const gated = unusedRouteGuard("chat");
+  if (gated) return gated;
+
   const db = createDb();
   try {
     const rows = db

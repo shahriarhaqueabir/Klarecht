@@ -5,6 +5,7 @@ import { isMvpFeatureEnabled, type MvpFeature } from "./mvp";
 const DORMANT_PREFIXES: ReadonlyArray<{ prefix: string; feature: MvpFeature }> = [
   { prefix: "/api/chat", feature: "chat" },
   { prefix: "/api/guidance", feature: "guidance" },
+  { prefix: "/api/explain", feature: "chat" },
 ];
 
 export function disabledFeatureResponse(feature: MvpFeature): NextResponse {

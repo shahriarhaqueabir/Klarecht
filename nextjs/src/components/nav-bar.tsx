@@ -29,6 +29,7 @@ import { useLanguage } from "../hooks/useLanguage";
 import { SystemStatus } from "./system-status";
 import { useTheme } from "./theme-provider";
 import { Sun, Moon } from "lucide-react";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 const MODE_META: Record<
   ChatMode,
@@ -68,8 +69,12 @@ export default function NavBar() {
   const navItems = [
     { href: "/", label: t("nav.search"), icon: Search },
     { href: "/laws", label: t("nav.laws"), icon: BookOpen },
-    { href: "/chat", label: t("nav.chat"), icon: MessageSquare },
-    { href: "/guidance", label: t("nav.guidance"), icon: Compass },
+    ...(isMvpFeatureEnabled("chat")
+      ? [{ href: "/chat", label: t("nav.chat"), icon: MessageSquare }]
+      : []),
+    ...(isMvpFeatureEnabled("guidance")
+      ? [{ href: "/guidance", label: t("nav.guidance"), icon: Compass }]
+      : []),
     { href: "/bookmarks", label: t("nav.bookmarks"), icon: Bookmark },
   ];
 

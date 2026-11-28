@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 export const metadata: Metadata = {
   title: "AI Legal Chat — Private German Law Assistant | German Law Vault",
@@ -20,5 +22,6 @@ export default function ChatLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (!isMvpFeatureEnabled("chat")) notFound();
   return <>{children}</>;
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 export const metadata: Metadata = {
   title: "AI Legal Guidance — Case Analysis & Outcome Paths | German Law Vault",
@@ -21,5 +23,6 @@ export default function GuidanceLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (!isMvpFeatureEnabled("guidance")) notFound();
   return <>{children}</>;
 }

@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { createDb, closeDb } from "../../../../../lib/db";
 import { errorResponse } from "../../../../../lib/api-utils";
 import { sanitizeErrorMessage } from "../../../../../lib/sanitize";
+import { gateApiFeature } from "@/lib/mvp-route";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   const db = createDb();
   try {
     const { id } = await params;
@@ -31,9 +35,12 @@ export async function GET(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   const db = createDb();
   try {
     const { id } = await params;

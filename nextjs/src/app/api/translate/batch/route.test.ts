@@ -32,7 +32,7 @@ describe("POST /api/translate/batch", () => {
     });
   });
 
-  it("never reports Ollama as a source", async () => {
+  it("never reports the legacy remote provider as a source", async () => {
     translate.mockResolvedValueOnce("legacy provider translation");
     translateWithLocalModel.mockResolvedValueOnce("Section 823 BGB");
     const res = await POST(request({

@@ -23,7 +23,7 @@ describe("POST /api/translate", () => {
     expect(await res.json()).toMatchObject({ source: "passthrough", translation: "§ 1" });
   });
 
-  it("never returns Ollama as a source", async () => {
+  it("never returns the legacy remote provider as a source", async () => {
     translateWithLocalModel.mockResolvedValueOnce("Section 823 BGB");
     const res = await POST(request({
       text: "§ 823 BGB",

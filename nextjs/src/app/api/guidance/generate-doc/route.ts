@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, successResponse } from "@/lib/api-utils";
+import { gateApiFeature } from "@/lib/mvp-route";
 
 const GenerateDocSchema = z.object({
   template_slug: z.string().min(1),
@@ -9,6 +10,9 @@ const GenerateDocSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   try {
     const body = await req.json();
     const parsed = GenerateDocSchema.safeParse(body);

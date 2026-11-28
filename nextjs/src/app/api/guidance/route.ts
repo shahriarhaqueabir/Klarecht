@@ -7,6 +7,7 @@ import { errorResponse, successResponse } from "@/lib/api-utils";
 import { sanitizeErrorMessage } from "@/lib/sanitize";
 import type { FolderContext } from "@/lib/guidance";
 import type { AppLanguage } from "@/lib/types";
+import { gateApiFeature } from "@/lib/mvp-route";
 
 const GuidanceRequestSchema = z.object({
   situation: z.string().min(1).max(10000),
@@ -32,6 +33,9 @@ const GuidanceRequestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const gated = gateApiFeature(req.nextUrl.pathname);
+  if (gated) return gated;
+
   try {
     const body = await req.json();
     const parsed = GuidanceRequestSchema.safeParse(body);
