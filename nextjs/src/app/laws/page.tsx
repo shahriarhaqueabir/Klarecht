@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
+import { SkeletonList } from "../../components/ui/skeleton";
 
 // ── Types ──
 
@@ -355,14 +356,11 @@ function BrowseTab() {
       )}
 
       {/* ── Loading ── */}
-      {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-6 h-6 text-accent-gold animate-spin" />
-          <span className="ml-3 text-xs font-bold uppercase tracking-widest text-zinc-500">
-            Loading laws&hellip;
-          </span>
-        </div>
-      )}
+       {loading && (
+         <div className="py-8">
+           <SkeletonList count={6} />
+         </div>
+       )}
 
       {/* ── Error ── */}
       {error && !loading && (

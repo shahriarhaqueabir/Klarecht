@@ -90,17 +90,21 @@ export default function LawCard({ law }: { law: LawSearchResult }) {
             </h3>
           </div>
           <div className="text-right">
-            <div className="text-xs text-accent-gold-bright font-black tracking-widest uppercase mb-1 tabular-nums">
-              {law.relevance}% Match
-            </div>
-            <div className="text-xs text-muted font-bold uppercase tracking-tighter tabular-nums">
-              {law.normHits} Relevant Sections
-            </div>
+            {law.relevance != null && (
+              <div className="text-xs text-accent-gold-bright font-black tracking-widest uppercase mb-1 tabular-nums">
+                {law.relevance}% Match
+              </div>
+            )}
+            {law.normHits != null && (
+              <div className="text-xs text-muted font-bold uppercase tracking-tighter tabular-nums">
+                {law.normHits} Relevant Sections
+              </div>
+            )}
           </div>
         </div>
 
         <div className="space-y-4">
-          {law.relevantNorms.map((norm, idx) => (
+          {(law.relevantNorms || []).map((norm, idx) => (
             <div
               key={idx}
               className="bg-white/[0.02] p-6 border border-white/5 relative overflow-hidden bg-coin-pattern"

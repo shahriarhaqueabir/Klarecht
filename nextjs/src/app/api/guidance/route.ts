@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     const { situation, language, folder_context, mode } = parsed.data;
 
     const db = createDb();
-    const norms = searchNorms(db, situation, 5);
+    const norms = searchNorms(db, { query: situation, limit: 5 });
     closeDb(db);
 
     const searchResults = norms.map((n) => ({

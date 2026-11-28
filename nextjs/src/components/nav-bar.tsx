@@ -27,6 +27,8 @@ import type { ChatMode, AppLanguage } from "../lib/types";
 import { LANGUAGE_LABELS } from "../lib/types";
 import { useLanguage } from "../hooks/useLanguage";
 import { SystemStatus } from "./system-status";
+import { useTheme } from "./theme-provider";
+import { Sun, Moon } from "lucide-react";
 
 const MODE_META: Record<
   ChatMode,
@@ -58,6 +60,7 @@ export default function NavBar() {
   const pathname = usePathname();
   const { mode, setMode, settings, updateSettings } = useChat();
   const { t } = useLanguage();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -103,7 +106,7 @@ export default function NavBar() {
               className="flex items-center gap-2 sm:gap-3 group shrink-0"
             >
               <Scale className="w-5 h-5 text-accent-gold transition-transform duration-500 group-hover:rotate-12 shrink-0" />
-              <span className="font-serif font-bold text-lg tracking-tight text-white hidden lg:block">
+              <span className="font-serif font-bold text-lg tracking-tight text-white hidden sm:block">
                 Law Vault
               </span>
             </Link>
@@ -117,10 +120,10 @@ export default function NavBar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`px-[2px] sm:px-[3px] md:px-[5px] lg:px-2 xl:px-3 py-1.5 text-[clamp(0.38rem,1.1vw,0.5rem)] sm:text-[clamp(0.4rem,1.2vw,0.55rem)] md:text-[clamp(0.5rem,1.3vw,0.6rem)] lg:text-xs font-bold uppercase tracking-[0.01em] sm:tracking-[0.02em] md:tracking-[0.05em] lg:tracking-[0.15em] whitespace-nowrap transition-colors duration-300 active:translate-y-[1px] relative group shrink min-w-0 ${
+                    className={`px-[2px] sm:px-[3px] md:px-[5px] lg:px-2 xl:px-3 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider whitespace-nowrap transition-colors duration-300 active:translate-y-[1px] relative group shrink min-w-0 ${
                       isActive
-                        ? "text-accent-gold-body"
-                        : "text-zinc-500 hover:text-white"
+                        ? "text-accent-gold-bright"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     {item.label}
@@ -224,9 +227,23 @@ export default function NavBar() {
           </div>
 
           <div className="flex items-center gap-px sm:gap-0.5 md:gap-1 lg:gap-2 shrink-0">
+            <button
+              onClick={() =>
+                setTheme(resolvedTheme === "dark" ? "light" : "dark")
+              }
+              className="flex items-center justify-center w-8 h-8 text-zinc-400 hover:text-white transition-colors duration-300 shrink-0"
+              title="Toggle theme"
+              aria-label="Toggle dark/light theme"
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
             <Link
               href="/settings"
-              className="flex items-center gap-1 md:gap-2 px-1 md:px-1.5 lg:px-3 py-2 text-[clamp(0.35rem,0.9vw,0.45rem)] sm:text-[clamp(0.4rem,1vw,0.5rem)] md:text-[clamp(0.45rem,1.1vw,0.55rem)] lg:text-xs font-bold uppercase tracking-widest transition-colors duration-300 text-zinc-500 hover:text-white shrink-0"
+              className="flex items-center gap-1 md:gap-2 px-1 md:px-2 py-2 text-xs font-bold uppercase tracking-widest transition-colors duration-300 text-zinc-400 hover:text-white shrink-0"
               title={t("nav.settings")}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -240,7 +257,7 @@ export default function NavBar() {
                 onKeyDown={(e) => e.key === "Escape" && setLangOpen(false)}
                 aria-haspopup="true"
                 aria-expanded={langOpen}
-                className="flex items-center gap-1 px-1 sm:px-1 md:px-1.5 lg:px-3 py-2.5 text-[clamp(0.35rem,0.9vw,0.45rem)] sm:text-[clamp(0.4rem,1vw,0.5rem)] md:text-[clamp(0.45rem,1.1vw,0.55rem)] lg:text-xs font-black uppercase tracking-[0.02em] sm:tracking-[0.05em] md:tracking-[0.1em] lg:tracking-[0.2em] text-zinc-600 hover:text-zinc-300 transition-colors duration-300 border border-transparent hover:border-white/10 shrink-0"
+                className="flex items-center gap-1 px-2 py-2.5 text-xs font-black uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition-colors duration-300 border border-transparent hover:border-white/10 shrink-0"
               >
                 <Globe className="w-3.5 h-3.5 shrink-0" />
                 <span className="tracking-[0.15em] lg:tracking-[0.3em]">
@@ -303,7 +320,7 @@ export default function NavBar() {
                 onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
                 aria-haspopup="true"
                 aria-expanded={open}
-                className={`flex items-center gap-1 md:gap-2 px-1 lg:px-2 xl:px-3 py-2.5 min-h-[44px] text-[clamp(0.35rem,0.9vw,0.45rem)] sm:text-[clamp(0.4rem,1vw,0.5rem)] md:text-[clamp(0.45rem,1.1vw,0.55rem)] lg:text-xs font-black uppercase tracking-[0.02em] sm:tracking-[0.03em] md:tracking-[0.05em] lg:tracking-[0.15em] transition-colors duration-300 border border-white/5 ${meta.bg} ${meta.accentVar} hover:bg-white/10 hover:border-white/10 shrink-0`}
+                className={`flex items-center gap-1 md:gap-2 px-2 py-2.5 min-h-[44px] text-xs font-black uppercase tracking-wider transition-colors duration-300 border border-white/5 ${meta.bg} ${meta.accentVar} hover:bg-white/10 hover:border-white/10 shrink-0`}
               >
                 <ModeIcon className="w-3 h-3" />
                 <span className="hidden lg:inline">{t(meta.tKey)}</span>

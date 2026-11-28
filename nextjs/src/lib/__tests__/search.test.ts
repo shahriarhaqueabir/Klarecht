@@ -25,7 +25,7 @@ describe("search", () => {
   });
 
   it("finds norms by keyword", () => {
-    const results = searchNorms(db, "Miete", 10);
+    const results = searchNorms(db, { query: "Miete", limit: 10 });
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].law_key).toBe("BGB");
   });
@@ -37,12 +37,12 @@ describe("search", () => {
   });
 
   it("returns empty for no match", () => {
-    const results = searchNorms(db, "xyznonexistent", 10);
+    const results = searchNorms(db, { query: "xyznonexistent", limit: 10 });
     expect(results).toHaveLength(0);
   });
 
   it("handles empty query", () => {
-    expect(searchNorms(db, "", 10)).toHaveLength(0);
+    expect(searchNorms(db, { query: "", limit: 10 })).toHaveLength(0);
     expect(searchLaws(db, "", 10)).toHaveLength(0);
   });
 });

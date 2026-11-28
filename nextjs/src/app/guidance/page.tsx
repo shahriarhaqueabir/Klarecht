@@ -26,6 +26,7 @@ import { getFolders, createFolder } from "../../lib/bookmarks-v2";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useChat } from "../../components/chat-context";
 import { FeatureGate } from "../../components/feature-gate";
+import { useCapabilities } from "../../hooks/useCapabilities";
 import { SystemStatus } from "../../components/system-status";
 
 // ── Page Component ─────────────────────────────────────────────────────────
@@ -35,6 +36,7 @@ export default function GuidancePage() {
   const { language, t } = useLanguage();
   const user = null;
   const { settings } = useChat();
+  const { capabilities } = useCapabilities();
   const [selectedFolder, setSelectedFolder] = useState<string>("");
   const [paths, setPaths] = useState<GuidancePath[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -427,7 +429,7 @@ export default function GuidancePage() {
         <FeatureGate
           requirement="ai-mode"
           message="Sign in and configure AI in Settings for legal guidance"
-          met={settings.mode !== "basic"}
+          met={settings.mode !== "basic" && capabilities.guidance.available}
         >
           <button
             onClick={handleGetGuidance}
@@ -463,7 +465,7 @@ export default function GuidancePage() {
               <FeatureGate
                 requirement="ai-mode"
                 message="Sign in and configure AI in Settings for legal guidance"
-                met={settings.mode !== "basic"}
+                met={settings.mode !== "basic" && capabilities.guidance.available}
               >
                 <button
                   onClick={handleGetGuidance}

@@ -24,9 +24,9 @@ export interface LawSearchResult {
   key: string;
   title: string;
   category: string;
-  relevance: number;
-  normHits: number;
-  relevantNorms: Array<{
+  relevance?: number;
+  normHits?: number;
+  relevantNorms?: Array<{
     normId: string;
     title: string;
     content: string;

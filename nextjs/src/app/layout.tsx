@@ -18,6 +18,7 @@ import { Providers } from "../components/providers";
 import { OnboardingProvider } from "../components/onboarding-context";
 import { OnboardingBanner } from "../components/onboarding-banner";
 import { OnboardingWizard } from "../components/onboarding-wizard";
+import { ThemeProvider } from "../components/theme-provider";
 
 const SITE_URL = "http://localhost:3000";
 
@@ -137,6 +138,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://huggingface.co" />
       </head>
       <body className="min-h-full flex flex-col bg-background text-zinc-400">
+        <ThemeProvider>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-accent-gold focus:text-black focus:outline-none focus:text-xs focus:font-bold focus:uppercase focus:tracking-widest"
@@ -159,6 +161,7 @@ export default async function RootLayout({
             </ChatProvider>
           </Providers>
         </LangProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

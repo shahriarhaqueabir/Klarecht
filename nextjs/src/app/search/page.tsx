@@ -47,7 +47,7 @@ function SearchResults() {
         if (fetchId !== fetchIdRef.current) return;
         if (!res.ok) throw new Error("Search failed");
         const data = await res.json();
-        setResults(data.results || []);
+        setResults(data.laws || data.results || []);
       } catch (err) {
         if (fetchId === fetchIdRef.current) {
           setError(t("search.error"));

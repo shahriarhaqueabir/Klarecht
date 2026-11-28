@@ -3,6 +3,7 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useChat } from "../../components/chat-context";
+import { useCapabilities } from "../../hooks/useCapabilities";
 import { SystemStatus } from "../../components/system-status";
 import { FeatureGate } from "../../components/feature-gate";
 import ConversationList from "../../components/conversation-list";
@@ -46,7 +47,8 @@ function ChatContent() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [ollamaOk, setOllamaOk] = useState<boolean | null>(null);
+  const { capabilities } = useCapabilities();
+  const ollamaOk = capabilities.chat.available ? true : capabilities.chat.reason ? false : null;
 
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -82,18 +84,7 @@ function ChatContent() {
     }
   }, [messages]);
 
-  // Poll Ollama health when in local mode
-  useEffect(() => {
-    if (mode !== "local") return;
-    const check = () => {
-      fetch(`${settings.ollamaUrl}/api/tags`)
-        .then((r) => setOllamaOk(r.ok))
-        .catch(() => setOllamaOk(false));
-    };
-    check();
-    const interval = setInterval(check, 10000);
-    return () => clearInterval(interval);
-  }, [mode, settings.ollamaUrl]);
+  // Capabilities (including Ollama health) are polled by useCapabilities() above
 
   const modeMeta = MODE_META[mode];
   const ModeIcon = modeMeta.icon;

@@ -23,6 +23,7 @@ import {
 import { useOnboarding } from "./onboarding-context";
 import { useLanguage } from "../hooks/useLanguage";
 import { useChat } from "./chat-context";
+import { useCapabilities } from "../hooks/useCapabilities";
 import {
   LANGUAGE_LABELS,
   MODE_LABELS,
@@ -51,23 +52,30 @@ interface Feature {
 function getFeaturesForMode(
   mode: ChatMode,
   t: (key: string) => string,
+  capabilities?: ReturnType<typeof useCapabilities>["capabilities"],
 ): Feature[] {
+  const chatAvailable = capabilities?.chat?.available ?? (mode !== "basic");
+  const guidanceAvailable =
+    capabilities?.guidance?.available ?? (mode === "local");
+  const translationAvailable =
+    capabilities?.translation?.available ?? (mode !== "basic");
+
   return [
     { icon: Search, label: t("onboarding.feature_search"), unlocked: true },
     {
       icon: MessageSquare,
       label: t("onboarding.feature_chat"),
-      unlocked: mode !== "basic",
+      unlocked: chatAvailable,
     },
     {
       icon: Compass,
       label: t("onboarding.feature_guidance"),
-      unlocked: mode === "local",
+      unlocked: guidanceAvailable,
     },
     {
       icon: Languages,
       label: t("onboarding.feature_translation"),
-      unlocked: true,
+      unlocked: translationAvailable,
     },
     {
       icon: Bookmark,
@@ -214,7 +222,13 @@ function ModeSelectStep({
 
 // ── Step 2: Configuration Sub-components ──
 
-function LocalConfig({ onContinue }: { onContinue: () => void }) {
+function LocalConfig({
+  onContinue,
+  capabilities,
+}: {
+  onContinue: () => void;
+  capabilities: ReturnType<typeof useCapabilities>["capabilities"];
+}) {
   const { t } = useLanguage();
   const { settings, updateSettings } = useChat();
   const [brokerUrl, setBrokerUrl] = useState(
@@ -310,6 +324,44 @@ function LocalConfig({ onContinue }: { onContinue: () => void }) {
             german-legal:latest + qwen2.5:1.5b-translate
           </p>
         </div>
+
+        {/* Capability status */}
+        {capabilities && (
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+              Available Features
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: "AI Chat", ok: capabilities.chat.available },
+                { label: "Translation", ok: capabilities.translation.available },
+                { label: "Guidance", ok: capabilities.guidance.available },
+                { label: "Vector Search", ok: capabilities.embeddings.available },
+              ].map((f) => (
+                <div
+                  key={f.label}
+                  className={`flex items-center gap-2 px-3 py-2 text-xs border ${
+                    f.ok
+                      ? "border-green-500/20 bg-green-500/5 text-green-400"
+                      : "border-red-500/20 bg-red-500/5 text-red-400"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      f.ok ? "bg-green-500" : "bg-red-500"
+                    }`}
+                  />
+                  {f.label}
+                </div>
+              ))}
+            </div>
+            {!capabilities.chat.available && (
+              <p className="text-xs text-yellow-500 mt-2">
+                Ollama not detected. Start it with: ollama serve
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/5">
@@ -361,7 +413,13 @@ function BasicConfig({ onContinue }: { onContinue: () => void }) {
 
 // ── Step 2: Configuration (dispatcher) ──
 
-function ConfigStep({ onContinue }: { onContinue: () => void }) {
+function ConfigStep({
+  onContinue,
+  capabilities,
+}: {
+  onContinue: () => void;
+  capabilities: ReturnType<typeof useCapabilities>["capabilities"];
+}) {
   const { state } = useOnboarding();
   const mode = state.selectedMode;
 
@@ -369,7 +427,7 @@ function ConfigStep({ onContinue }: { onContinue: () => void }) {
 
   switch (mode) {
     case "local":
-      return <LocalConfig onContinue={onContinue} />;
+      return <LocalConfig onContinue={onContinue} capabilities={capabilities} />;
     case "basic":
       return <BasicConfig onContinue={onContinue} />;
     default:
@@ -379,11 +437,17 @@ function ConfigStep({ onContinue }: { onContinue: () => void }) {
 
 // ── Step 3: Dynamic Feature Overview ──
 
-function FeatureStep({ onContinue }: { onContinue: () => void }) {
+function FeatureStep({
+  onContinue,
+  capabilities,
+}: {
+  onContinue: () => void;
+  capabilities: ReturnType<typeof useCapabilities>["capabilities"];
+}) {
   const { t } = useLanguage();
   const { state } = useOnboarding();
   const mode = state.selectedMode || "basic";
-  const features = getFeaturesForMode(mode, t);
+  const features = getFeaturesForMode(mode, t, capabilities);
 
   return (
     <div>
@@ -496,6 +560,7 @@ export function OnboardingWizard() {
   } = useOnboarding();
   const { t } = useLanguage();
   const { updateSettings } = useChat();
+  const { capabilities } = useCapabilities();
   const [step, setLocalStep] = useState(state.step);
 
   // Keep local step in sync with context
@@ -601,8 +666,12 @@ export function OnboardingWizard() {
                   selectedMode={state.selectedMode}
                 />
               )}
-              {step === 2 && <ConfigStep onContinue={advance} />}
-              {step === 3 && <FeatureStep onContinue={advance} />}
+              {step === 2 && (
+                <ConfigStep onContinue={advance} capabilities={capabilities} />
+              )}
+              {step === 3 && (
+                <FeatureStep onContinue={advance} capabilities={capabilities} />
+              )}
               {step === 4 && <CompleteStep onStart={handleStart} />}
             </motion.div>
           </AnimatePresence>

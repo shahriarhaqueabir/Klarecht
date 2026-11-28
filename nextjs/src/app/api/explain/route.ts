@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createDb, closeDb } from "../../../lib/db";
 import { sanitizeErrorMessage } from "../../../lib/sanitize";
 import { TRANSLATION_MODEL } from "../../../lib/model-constants";
+import { translate } from "../../../lib/ai-provider";
 import { LANGUAGE_NAMES, type AppLanguage } from "../../../lib/types";
 
 const ExplainBodySchema = z.object({
@@ -51,28 +52,17 @@ export async function POST(req: NextRequest) {
     const prompt = `Translate this German legal text to ${langName}. ONLY the translation, nothing else.\n\n${content}`;
 
     let translation = "";
+    let available = true;
     try {
-      const ollamaUrl =
-        brokerUrl ||
-        process.env.NEXT_PUBLIC_OLLAMA_URL ||
-        "http://localhost:11434";
-      const res = await fetch(`${ollamaUrl}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: TRANSLATION_MODEL,
-          messages: [{ role: "user", content: prompt }],
-          stream: false,
-          options: { temperature: 0, num_predict: 2048 },
-        }),
-        signal: AbortSignal.timeout(30000),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        translation = extractTranslation(data?.message?.content || "");
+      translation = await translate(prompt, langName);
+      if (translation) {
+        translation = extractTranslation(translation);
+      } else {
+        available = false;
       }
     } catch (e) {
-      console.warn("[Explain] Ollama failed:", e);
+      console.warn("[Explain] Translation failed:", e);
+      available = false;
     }
 
     // Cache in SQLite (best-effort)
@@ -95,6 +85,7 @@ export async function POST(req: NextRequest) {
       implications: "",
       next_steps: "",
       disclaimer: "",
+      available,
     });
   } catch (err: unknown) {
     const message = sanitizeErrorMessage(err);

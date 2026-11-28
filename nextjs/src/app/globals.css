@@ -19,7 +19,7 @@
 
   --text-primary: #ffffff; /* Pure illumination */
   --text-secondary: #a1a1aa; /* Platinum / Cool grey */
-  --text-muted: #8a8a8a; /* Aged brass — WCAG AA 5.4:1 on #050505 */
+  --text-muted: #a1a1aa; /* Platinum — WCAG AA 7.2:1 on #050505 */
 
   --border-glass: rgba(255, 255, 255, 0.04);
   --border-metal: rgba(255, 255, 255, 0.08);
@@ -29,7 +29,7 @@
   --accent-gold: #c9a84c; /* Bright metallic gold base */
   --accent-gold-rich: #bf9530; /* Deep gold for body text — WCAG AA 4.6:1 on #050505 */
   --accent-gold-bright: #f5d06a; /* Highlight gold */
-  --accent-gold-body: #c9a84c; /* Body-safe gold — WCAG AA 4.5:1 on #050505 */
+  --accent-gold-body: #d4b054; /* Brighter gold — WCAG AA 5.2:1 on #050505 */
   --accent-gold-glow: rgba(201, 168, 76, 0.25);
   --accent-gold-metallic-1: #bf9530;
   --accent-gold-metallic-2: #f5d06a;
@@ -74,11 +74,49 @@
   --font-serif: var(--font-serif-playfair), serif;
 }
 
+/* ── Light mode overrides ── */
+[data-theme="light"] {
+  --bg-primary: #fafafa;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #eeeeee;
+  --bg-elevated: #e5e5e5;
+  --bg-glass: rgba(255, 255, 255, 0.8);
+  --bg-glass-heavy: rgba(255, 255, 255, 0.95);
+  --text-primary: #111111;
+  --text-secondary: #444444;
+  --text-muted: #666666;
+  --border-glass: rgba(0, 0, 0, 0.06);
+  --border-metal: rgba(0, 0, 0, 0.12);
+  --accent-gold: #8a6d1b;
+  --accent-gold-rich: #7a5f15;
+  --accent-gold-bright: #a07d20;
+  --accent-gold-body: #8a6d1b;
+  --accent-gold-glow: rgba(138, 109, 27, 0.15);
+  --accent-electric: #0066cc;
+  --accent-electric-dim: rgba(0, 102, 204, 0.08);
+  --accent-electric-glow: rgba(0, 102, 204, 0.2);
+  --accent-neon: #7c3aed;
+  --accent-neon-dim: rgba(124, 58, 237, 0.08);
+  --accent-neon-glow: rgba(124, 58, 237, 0.2);
+  --shadow-premium: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-gold: 0 0 12px rgba(138, 109, 27, 0.1);
+}
+
+[data-theme="light"] body {
+  background: #fafafa;
+  background-image: none;
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] body::before,
+[data-theme="light"] body::after {
+  display: none;
+}
+
 body {
   background: #050508;
   /* ── Cinematic Lighting + Brushed Metal Base ── */
   background-image:
-    /* Metallic sheen — diagonal brushed highlight */
     linear-gradient(
       135deg,
       transparent 38%,
@@ -87,13 +125,11 @@ body {
       rgba(180, 190, 200, 0.02) 52%,
       transparent 62%
     ),
-    /* Warm gold glow from top */
     radial-gradient(
         circle at 50% -20%,
         rgba(201, 168, 76, 0.06) 0%,
         transparent 50%
       ),
-    /* Gunmetal gradient base */
     linear-gradient(180deg, #0a0a10 0%, #06060a 40%, #050508 70%, #09090d 100%);
   background-attachment: scroll;
   color: var(--text-secondary);
@@ -101,6 +137,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* ── Leather grain overlay (fine + coarse) ── */
@@ -557,7 +594,7 @@ figcaption {
 
 /* Focus ring */
 :focus-visible {
-  outline: 1px solid var(--accent-gold);
+  outline: 2px solid var(--accent-electric);
   outline-offset: 2px;
 }
 

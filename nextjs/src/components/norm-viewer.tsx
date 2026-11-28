@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { FeatureGate } from "./feature-gate";
 import { useLanguage } from "../hooks/useLanguage";
+import { useCapabilities } from "../hooks/useCapabilities";
 
 const STORAGE_KEY = "glv_chat_settings";
 
@@ -29,6 +30,7 @@ export default function NormViewer({
   content,
 }: NormViewerProps) {
   const { t } = useLanguage();
+  const { capabilities } = useCapabilities();
   const [expanded, setExpanded] = useState(false);
   const [explanation, setExplanation] = useState<NormExplanation | null>(null);
   const [explaining, setExplaining] = useState(false);
@@ -94,7 +96,7 @@ export default function NormViewer({
   // Auto-fetch translation when section is expanded and AI mode is active
   // Basic mode is excluded because it does not support translation
   useEffect(() => {
-    if (expanded && mode !== "basic" && !explanation && !explaining) {
+    if (expanded && mode !== "basic" && capabilities.translation.available && !explanation && !explaining) {
       fetchExplanation();
     }
   }, [expanded, mode, explanation, explaining, fetchExplanation]);
