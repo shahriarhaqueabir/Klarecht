@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { FeatureGate } from "./feature-gate";
+import { isMvpFeatureEnabled } from "@/lib/mvp";
 
 // Use a mutable mock for useChat so each test can set its own mode
 const mockUseChat = vi.fn();
@@ -125,5 +126,10 @@ describe("FeatureGate", () => {
     fireEvent.mouseEnter(container);
 
     expect(screen.getByText("Add an API key")).toBeDefined();
+  });
+
+  it("hides chat and guidance in the MVP showcase", () => {
+    expect(isMvpFeatureEnabled("chat")).toBe(false);
+    expect(isMvpFeatureEnabled("guidance")).toBe(false);
   });
 });
