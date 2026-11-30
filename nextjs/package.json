@@ -15,7 +15,7 @@
     "lint:knip": "knip"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.101.0",
+    "@tanstack/react-query": "^5.108.4",
     "better-sqlite3": "^13.0.3",
     "date-fns": "^4.4.0",
     "geist": "^1.7.2",
